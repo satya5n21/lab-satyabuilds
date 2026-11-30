@@ -1,0 +1,31 @@
+{
+  "id": "ghostie",
+  "number": 14,
+  "order": 140,
+  "title": "Ghostie",
+  "category": "Your tiny browser companion",
+  "description": "A tiny ghost lives in your browser. Pet it, toss it, feed it stars, and watch it nap when you leave it alone.",
+  "tag": "Interactive companion",
+  "cta": "Say hi",
+  "accent": "#b9a7ff",
+  "status": "live",
+  "date": "2026-11-30",
+  "route": "/ghostie/",
+  "output": "dist",
+  "media": [
+    "canvas2d",
+    "audio"
+  ],
+  "input": [
+    "pointer",
+    "touch",
+    "keyboard"
+  ],
+  "capture": {
+    "waitMs": 2500,
+    "click": [
+      "text=let's play"
+    ],
+    "afterClickMs": 1500
+  }
+}
