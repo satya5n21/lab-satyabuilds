@@ -18,6 +18,7 @@ A small monorepo for independent web experiments.
 - `counting-friends`: standalone HTML and Canvas 2D, an X follower counter made of particles on a starry sky.
 - `ghostie-tiny-browser-companion`: Vite, vanilla JavaScript, SVG, Canvas 2D and Web Audio (Ghostie, a tiny ghost that lives in your browser).
 - `the-stars-remain`: React, TypeScript, Vite, and Three.js.
+- `sunrise-terminal`: standalone HTML, CSS and JavaScript, a browser terminal that runs JavaScript on a minimal sunrise (the v1 shell themes sit beside it in `v1/`).
 - `VERYA-planet-of-living-light`: React, TypeScript, Vite, Tailwind, and Three.js (VEYRA, an alien world).
 
 ## Experiment manifests
@@ -49,6 +50,7 @@ npm run dev:counting-friends
 npm run dev:black-hole-playground
 npm run dev:ghostie
 npm run dev:the-stars-remain
+npm run dev:sunrise-terminal
 npm run dev:verya-planet-of-living-light
 ```
 
@@ -71,7 +73,7 @@ npm run deploy
 The combined site is assembled in `deployment/public`. The homepage is at `/`,
 the Dyson Sphere app is at `/dyson-sphere/`, and the music visualizer is at
 `/cosmo-music-visualizer/`. Pelagic is at `/pelagic/`, and Production Panic is
-at `/production-panic/`. Packet Panic is at `/packet-panic/`. Petunia Hour is at `/petunia-hour/`. Counting Friends is at `/counting-friends/`. Ghostie is at `/ghostie/`. The Stars Remain is at `/the-stars-remain/`, and the Cosmic Timeline is at
+at `/production-panic/`. Packet Panic is at `/packet-panic/`. Petunia Hour is at `/petunia-hour/`. Counting Friends is at `/counting-friends/`. Ghostie is at `/ghostie/`. Sunrise Terminal is at `/sunrise-terminal/`. The Stars Remain is at `/the-stars-remain/`, and the Cosmic Timeline is at
 `/cosmic-timeline-btn/`. VEYRA is at `/verya-planet-of-living-light/`, and Chopstick Catch is at `/starship-success/`.
 `wrangler.jsonc` points Cloudflare Wrangler at that assembled directory.
 

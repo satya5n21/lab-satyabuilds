@@ -1,0 +1,22 @@
+{
+  "id": "sunrise-terminal",
+  "number": 15,
+  "order": 150,
+  "title": "Sunrise Terminal",
+  "category": "A JavaScript console at dawn",
+  "description": "A terminal in the browser that runs JavaScript with the browser's own engine, set against a quiet sunrise.",
+  "tag": "Browser terminal",
+  "cta": "Type",
+  "accent": "#ffc79a",
+  "status": "prototype",
+  "date": "2026-12-06",
+  "route": "/sunrise-terminal/",
+  "output": "site",
+  "media": [],
+  "input": [
+    "keyboard"
+  ],
+  "capture": {
+    "waitMs": 8000
+  }
+}

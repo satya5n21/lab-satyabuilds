@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sunrise Terminal</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Minimal sunrise scene -->
+  <div class="scene" aria-hidden="true">
+    <div class="sky sky-night"></div>
+    <div class="sky sky-dawn"></div>
+    <div class="sun-glow"></div>
+    <div class="sun"></div>
+    <svg class="hills" viewBox="0 0 1440 320" preserveAspectRatio="none">
+      <path class="hill hill-back"  d="M0,190 C240,130 420,150 640,175 C880,200 1080,120 1440,160 L1440,320 L0,320 Z" />
+      <path class="hill hill-front" d="M0,240 C200,205 460,220 720,235 C980,250 1200,210 1440,225 L1440,320 L0,320 Z" />
+    </svg>
+    <!-- optional video backgrounds (files live in media/, see README) -->
+    <video class="bg-video" id="bgVideo" muted loop playsinline preload="none"></video>
+    <div class="bg-tint"></div>
+  </div>
+
+  <!-- Terminal window -->
+  <main class="window" id="window">
+    <header class="titlebar">
+      <span class="dot red"></span>
+      <span class="dot yellow"></span>
+      <span class="dot green"></span>
+      <span class="title">sunrise &mdash; js</span>
+      <nav class="bg-switch" id="bgSwitch" aria-label="Background">
+        <button type="button" data-bg="sunrise">sunrise</button>
+        <button type="button" data-bg="clouds">clouds</button>
+        <button type="button" data-bg="meadow">meadow</button>
+      </nav>
+    </header>
+    <section class="screen" id="screen">
+      <div id="output" class="output" role="log" aria-live="polite"></div>
+      <div class="input-row" id="inputRow">
+        <div class="prompt" id="prompt"></div>
+        <div class="cmdline">
+          <span class="arrow"><span class="muted">'-</span><span class="cyan">&gt; </span></span>
+          <textarea id="input" class="input" rows="1" spellcheck="false" autocomplete="off"
+                    autocapitalize="off" aria-label="Terminal input"></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="terminal.js"></script>
+</body>
+</html>

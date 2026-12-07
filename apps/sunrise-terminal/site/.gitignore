@@ -1,0 +1,2 @@
+# Background videos are personal downloads - keep them out of git
+media/*.mp4
