@@ -51,16 +51,25 @@ command (`bg` lists them, `bg clouds` switches). The choice is remembered.
 | `clouds` | video: sunrise above the clouds - `site/media/clouds.mp4` |
 | `meadow` | video: tree on a meadow - `site/media/meadow.mp4` |
 
-The videos are personal downloads, so `site/media/*.mp4` is **gitignored** - a fresh clone
-only has `sunrise`. Picking a missing video prints a message and falls back to
-sunrise. To use your own clip, drop an mp4 at those paths. The included ones were
-made to loop smoothly with ffmpeg (crossfading the last second into the first):
+The clips are used with permission from their creators. They are kept small so the lab
+stays light (about 470 KB for both, posters included):
+
+- The `<video>` uses `preload="none"`, so nothing is downloaded until a visitor picks a
+  video background. A small poster frame (`*-poster.webp`) shows while it loads.
+- They are 640 px wide, silent H.264 MP4s. The page blurs and tints them, so the low
+  resolution does not show, and H.264 plays in every browser.
+- If a video fails to load, the terminal prints a message and falls back to sunrise.
+
+To swap in another clip, make it loop smoothly (crossfade the last second into the
+first), compress it, and grab a poster:
 
 ```bash
 d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 in.mp4)
 ffmpeg -i in.mp4 -filter_complex \
-  "[0:v]split[a][b];[a]trim=start=1,setpts=PTS-STARTPTS[m];[b]trim=0:1,setpts=PTS-STARTPTS[h];[m][h]xfade=transition=fade:duration=1:offset=$(echo "$d-2" | bc),format=yuv420p[v]" \
-  -map "[v]" -an -c:v libx264 -crf 22 -movflags +faststart media/clouds.mp4
+  "[0:v]split[a][b];[a]trim=start=1,setpts=PTS-STARTPTS[m];[b]trim=0:1,setpts=PTS-STARTPTS[h];[m][h]xfade=transition=fade:duration=1:offset=$(echo "$d-2" | bc),scale=640:-2,format=yuv420p[v]" \
+  -map "[v]" -an -c:v libx264 -crf 28 -preset veryslow -movflags +faststart site/media/clouds.mp4
+ffmpeg -i site/media/clouds.mp4 -vf "select='eq(n\,0)',scale=480:-2" -frames:v 1 \
+  -c:v libwebp -quality 50 site/media/clouds-poster.webp
 ```
 
 ## Keys
@@ -76,7 +85,6 @@ ffmpeg -i in.mp4 -filter_complex \
 
 ## Customise
 
-- Name in the greeting: `NAME` at the top of `terminal.js`.
 - Quotes: `QUOTES` in `terminal.js`.
 - Sunrise length: `--rise` in `style.css`.
 - Colours: the `:root` variables in `style.css`.

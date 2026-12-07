@@ -6,7 +6,6 @@
 (function () {
   "use strict";
 
-  const NAME = "Satya";
   const HISTORY_KEY = "sunrise-terminal-history";
   const QUOTES = [
     "Ship it. Then make it better.",
@@ -28,8 +27,8 @@
   const BG_KEY = "sunrise-terminal-bg";
   const BACKGROUNDS = {
     sunrise: { label: "minimal CSS sunrise (default)" },
-    clouds:  { label: "sunrise above the clouds (video)", src: "media/clouds.mp4" },
-    meadow:  { label: "tree on a meadow (video)",         src: "media/meadow.mp4" },
+    clouds:  { label: "sunrise above the clouds (video)", src: "media/clouds.mp4", poster: "media/clouds-poster.webp" },
+    meadow:  { label: "tree on a meadow (video)",         src: "media/meadow.mp4", poster: "media/meadow-poster.webp" },
   };
   let currentBg = "sunrise";
 
@@ -53,6 +52,7 @@
         const span = document.createElement("span");
         span.textContent = seg[0];
         if (seg[1]) span.className = seg[1];
+        if (seg[2]) span.style.color = seg[2];
         line.appendChild(span);
       }
     }
@@ -98,11 +98,24 @@
     return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   }
 
+  // peach -> pink -> lavender, one colour per character
+  const STOPS = [[255, 217, 154], [255, 158, 158], [201, 167, 255]];
+  function gradient(text, cls = "") {
+    const n = Math.max(text.length - 1, 1);
+    return [...text].map((ch, i) => {
+      const t = (i / n) * (STOPS.length - 1);
+      const k = Math.min(Math.floor(t), STOPS.length - 2);
+      const f = t - k;
+      const [r, g, b] = STOPS[k].map((c, j) => Math.round(c + (STOPS[k + 1][j] - c) * f));
+      return [ch, cls, `rgb(${r}, ${g}, ${b})`];
+    });
+  }
+
   function banner() {
     const bar = "+==============================================+";
-    print([bar, "gradient"]);
-    print(["   >>>  " + greeting() + ", " + NAME, "gradient bold"]);
-    print([bar, "gradient"]);
+    print(...gradient(bar));
+    print(...gradient("   >>>  " + greeting(), "bold"));
+    print(...gradient(bar));
     const d = new Date();
     const date = d.toLocaleDateString("en-GB", { weekday: "long", day: "2-digit", month: "short", year: "numeric" });
     print("  ", ["DATE:", "muted"], " " + date + "   ", ["TIME:", "muted"], " " + time());
@@ -361,6 +374,7 @@
 
     if (bg.src) {
       if (!$bgVideo.src.endsWith(bg.src)) {
+        $bgVideo.poster = bg.poster || "";
         $bgVideo.src = bg.src;
       }
       $bgVideo.play().catch(() => { /* autoplay blocked or file missing - 'error' handler reports */ });
