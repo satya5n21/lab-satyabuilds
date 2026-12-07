@@ -1,7 +1,7 @@
 {
   "id": "packet-panic",
   "number": 10,
-  "order": 100,
+  "order": 90,
   "title": "Packet Panic",
   "category": "Infrastructure simulator",
   "description": "Scale a backend under live traffic. Add caches, queues and workers, and keep the database alive as users pour in.",

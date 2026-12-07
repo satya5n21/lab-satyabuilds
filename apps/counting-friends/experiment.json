@@ -1,7 +1,7 @@
 {
   "id": "counting-friends",
   "number": 13,
-  "order": 130,
+  "order": 140,
   "title": "Counting Friends",
   "category": "Particle counter",
   "description": "My X follower count, written in thousands of particles on a starry sky. Drag through it and the wind scatters the digits; let go and they drift home.",
