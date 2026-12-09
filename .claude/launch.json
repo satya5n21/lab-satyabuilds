@@ -50,15 +50,6 @@
       "port": 5179
     },
     {
-      "name": "the-stars-remain",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "dev:the-stars-remain"
-      ],
-      "port": 5178
-    },
-    {
       "name": "counting-friends",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
