@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#c4242e" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="description" content="Open your camera and put a Christmas tree, a playful cat and a surprise gift in your own room." />
+    <meta property="og:title" content="Put Christmas in your room" />
+    <meta property="og:description" content="Open your camera and put a Christmas tree, a playful cat and a surprise gift in your own room." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c4242e'/%3E%3Cpath d='M16 5l6 8h-3l5 6h-3l5 6H6l5-6H8l5-6h-3z' fill='%23fff'/%3E%3C/svg%3E" />
+    <title>Christmas in your room</title>
+  </head>
+  <body>
+    <video id="camera" playsinline muted autoplay></video>
+    <svg id="poster" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <rect x="-1000" width="2400" height="800" fill="#c4242e" />
+      <circle cx="316" cy="236" r="58" fill="#ef7468" />
+      <circle cx="316" cy="236" r="43" fill="#ffd9c7" />
+      <path id="far" d="M-1000 520Q-700 400-400 470T0 440Q90 390 190 440T400 420Q700 380 1400 470V800H-1000Z" fill="#a91b28" />
+      <g id="pines" fill="#8a1322"></g>
+      <path d="M-1000 560Q-400 470 40 512T400 500Q800 470 1400 540V800H-1000Z" fill="#f6d8d6" />
+      <path d="M-1000 590Q-300 520 140 548T420 530Q800 520 1400 570V800H-1000Z" fill="#f7fafc" />
+    </svg>
+    <canvas id="scene"></canvas>
+
+    <!-- Everything in here stays on top of the camera, including during WebXR. -->
+    <div id="ui">
+      <div id="stage" aria-label="Camera view. Tap the floor or things you have placed."></div>
+      <div id="labels" aria-live="polite"></div>
+
+      <main id="start">
+        <header>
+          <h1 id="title">Put Christmas in your room</h1>
+        </header>
+        <div id="start-panel">
+          <p id="start-text">Open your camera, point it at the floor, and place a tree, a cat and a gift with something inside.</p>
+          <button id="open" class="primary" type="button" disabled>Wrapping presents…</button>
+          <label id="smooth-row" hidden>
+            <input id="smooth" type="checkbox" role="switch" />
+            <span><b>Smooth mode</b> Faster, but you can’t walk around things.</span>
+          </label>
+          <p class="small">The camera picture stays on your phone.</p>
+          <div id="desk" hidden>
+            <canvas id="qr" width="132" height="132"></canvas>
+            <p>This is made for phones. Scan to open it on yours.</p>
+          </div>
+        </div>
+      </main>
+
+      <div id="hud" hidden>
+        <div id="top">
+          <button id="leave" type="button" aria-label="Close camera">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+          <button id="send" type="button">Send a gift</button>
+        </div>
+        <p id="toast" role="status" hidden></p>
+        <div id="struggling" role="status" hidden>
+          <p>This is running slowly on your phone.</p>
+          <button id="go-smooth" type="button">Use smooth mode</button>
+          <button id="stay" type="button">Stay here</button>
+        </div>
+        <div id="bottom">
+          <div id="tray" role="group" aria-label="Things to place"></div>
+          <div id="tools">
+            <button id="snow" type="button" aria-pressed="true">
+              <svg viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4 11l3.4-.9L6.500 6.700M20 13l-3.400.900.900 3.400M20 11l-3.400-.900.900-3.400M4 13l3.400.900-.900 3.400" /></svg>
+              <span>Snow</span>
+            </button>
+            <button id="shutter" type="button" aria-label="Take a photo"><i></i></button>
+            <button id="music" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" /><circle cx="6.500" cy="18" r="2.500" /><circle cx="16.500" cy="16" r="2.500" /></svg>
+              <span>Music</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="card" class="sheet" role="dialog" aria-modal="true" aria-labelledby="card-title" hidden>
+        <div class="paper">
+          <h2 id="card-title">Merry Christmas!</h2>
+          <p id="card-text"></p>
+          <p id="card-from"></p>
+          <button id="card-send" class="primary" type="button">Send a gift to someone</button>
+          <button class="plain" data-close type="button">Keep playing</button>
+        </div>
+      </div>
+
+      <form id="compose" class="sheet" role="dialog" aria-modal="true" aria-labelledby="compose-title" hidden>
+        <div class="paper">
+          <h2 id="compose-title">Send a gift</h2>
+          <p>They place the gift in their own room and tap it open to find your message.</p>
+          <label for="from">Your name</label>
+          <input id="from" maxlength="30" autocomplete="given-name" enterkeyhint="next" required />
+          <label for="message">Message</label>
+          <textarea id="message" maxlength="140" rows="3" required>Merry Christmas! I hid a little something in this box for you.</textarea>
+          <button id="compose-share" class="primary" type="submit">Share gift link</button>
+          <p id="compose-note" class="small" role="status">The message is stored in the link itself, so anyone with the link can read it.</p>
+          <button class="plain" data-close type="button">Cancel</button>
+        </div>
+      </form>
+
+      <div id="photo" class="sheet" role="dialog" aria-modal="true" aria-label="Your photo" hidden>
+        <div class="paper print">
+          <img id="photo-img" alt="Your Christmas photo" />
+          <button id="photo-share" class="primary" type="button">Share photo</button>
+          <a id="photo-save" class="plain" download="christmas-in-my-room.jpg">Save to phone</a>
+          <button class="plain" data-close type="button">Take another</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

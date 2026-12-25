@@ -1,0 +1,26 @@
+{
+  "id": "christmas-ar",
+  "number": 16,
+  "order": 5,
+  "title": "Christmas in Your Room",
+  "category": "Augmented reality",
+  "description": "Open your phone's camera and put a Christmas tree, a playful cat and a surprise gift in your own room. Tap the gift and Santa flies circles around you.",
+  "tag": "Phone AR",
+  "cta": "Open",
+  "accent": "#ff6b5e",
+  "status": "live",
+  "date": "2026-12-25",
+  "route": "/christmas-ar/",
+  "output": "dist",
+  "media": [
+    "webgl",
+    "audio"
+  ],
+  "input": [
+    "touch",
+    "pointer"
+  ],
+  "capture": {
+    "waitMs": 5000
+  }
+}
