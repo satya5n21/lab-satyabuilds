@@ -1,7 +1,7 @@
 {
   "id": "verya-planet-of-living-light",
   "number": 8,
-  "order": 80,
+  "order": 10,
   "title": "VEYRA",
   "category": "Planet of the living light",
   "description": "Explore an alien world of glowing flora, from first light to the afterglow.",
@@ -20,6 +20,12 @@
     "keyboard"
   ],
   "capture": {
-    "waitMs": 8000
+    "waitMs": 8000,
+    "hide": [
+      ".hud",
+      ".caption",
+      ".intro",
+      ".cinema"
+    ]
   }
 }

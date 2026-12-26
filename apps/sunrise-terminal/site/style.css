@@ -1,0 +1,272 @@
+/* ============================================================
+   Sunrise Terminal - v2
+   Minimal sunrise scene + glass terminal window
+   ============================================================ */
+
+:root {
+  --rise: 7s;                     /* how long the sunrise takes */
+  --font: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, "SF Mono", Menlo, monospace;
+
+  /* terminal palette */
+  --fg:      #e8e6f0;
+  --muted:   #8b86a3;
+  --cyan:    #7fdcff;
+  --green:   #a6e3a1;
+  --purple:  #c9a7ff;
+  --orange:  #ffb37a;
+  --yellow:  #ffe08a;
+  --red:     #ff8a8a;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font);
+  background: #1b1730;
+}
+
+/* ---------------- Scene ---------------- */
+
+.scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sky { position: absolute; inset: 0; }
+
+/* pre-dawn: deep indigo */
+.sky-night {
+  background: linear-gradient(to bottom, #15132b 0%, #2a2350 55%, #4a3a6b 100%);
+}
+
+/* dawn: fades in as the sun rises */
+.sky-dawn {
+  background: linear-gradient(to bottom,
+      #3d3a6e 0%,
+      #7a6a9e 30%,
+      #e6a3a0 58%,
+      #ffc79a 72%,
+      #ffe3b8 82%);
+  opacity: 0;
+  animation: dawn var(--rise) ease-out forwards;
+}
+
+.sun {
+  position: absolute;
+  left: 50%;
+  bottom: 22vh;
+  width: 22vmin;
+  height: 22vmin;
+  margin-left: -11vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #fff6dc 0%, #ffd99a 55%, #ffb877 100%);
+  transform: translateY(70%);
+  animation: rise var(--rise) cubic-bezier(.22,.7,.25,1) forwards;
+}
+
+.sun-glow {
+  position: absolute;
+  left: 50%;
+  bottom: 22vh;
+  width: 90vmin;
+  height: 90vmin;
+  margin-left: -45vmin;
+  margin-bottom: -34vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 160, .55) 0%, rgba(255, 190, 150, .18) 40%, transparent 70%);
+  opacity: 0;
+  animation: glow var(--rise) ease-out forwards;
+}
+
+.hills {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  width: 100%;
+  height: 32vh;
+}
+.hill-back  { fill: #5b4a78; animation: hill-back  var(--rise) ease-out forwards; }
+.hill-front { fill: #3a2f55; animation: hill-front var(--rise) ease-out forwards; }
+
+@keyframes rise  { to { transform: translateY(-35%); } }
+@keyframes dawn  { to { opacity: 1; } }
+@keyframes glow  { to { opacity: 1; } }
+@keyframes hill-back  { to { fill: #8a6f93; } }
+@keyframes hill-front { to { fill: #4e3d66; } }
+
+/* replay (triggered by the `sunrise` command) */
+.scene.replay .sky-dawn,
+.scene.replay .sun,
+.scene.replay .sun-glow,
+.scene.replay .hill { animation: none; }
+
+/* ---------------- Video backgrounds ---------------- */
+
+.bg-video,
+.bg-tint {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1s ease;
+}
+.bg-video {
+  object-fit: cover;
+  /* the clips are low-res: a touch of blur hides the softness */
+  filter: blur(2px) saturate(110%);
+  transform: scale(1.03); /* hide blurred edges */
+}
+.bg-tint { background: rgba(20, 14, 40, var(--tint, .25)); }
+
+.scene.video .bg-video,
+.scene.video .bg-tint { opacity: 1; }
+
+.scene[data-bg="clouds"] { --tint: .22; }
+.scene[data-bg="meadow"] { --tint: .32; } /* brighter clip, dim it more */
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-dawn, .sun, .sun-glow, .hill { animation-duration: 1ms; }
+}
+
+/* ---------------- Terminal window ---------------- */
+
+.window {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(860px, 92vw);
+  height: min(540px, 76vh);
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: rgba(22, 18, 40, .72);
+  border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: 0 30px 80px rgba(20, 10, 40, .45), inset 0 1px 0 rgba(255,255,255,.06);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  overflow: hidden;
+  animation: window-in .9s .2s ease-out both;
+}
+
+@keyframes window-in {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 16px)); }
+}
+
+.titlebar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  user-select: none;
+}
+.dot { width: 12px; height: 12px; border-radius: 50%; }
+.dot.red    { background: #ff6b6b; }
+.dot.yellow { background: #ffc66b; }
+.dot.green  { background: #7bd88f; }
+.title {
+  position: absolute;
+  left: 0; right: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.bg-switch {
+  position: relative; /* sit above the centred title */
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .05);
+}
+.bg-switch button {
+  font: inherit;
+  font-size: 11px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.bg-switch button:hover { color: var(--fg); }
+.bg-switch button.active { color: var(--yellow); background: rgba(255, 255, 255, .09); }
+.bg-switch button:focus-visible { outline: 1px solid var(--yellow); }
+
+@media (max-width: 600px) {
+  .title { display: none; }
+}
+
+.screen {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px 20px;
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.55;
+  cursor: text;
+}
+.screen::-webkit-scrollbar { width: 8px; }
+.screen::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 4px; }
+
+.output .line { white-space: pre-wrap; word-break: break-word; }
+
+.input-row { display: block; }
+.prompt { white-space: pre-wrap; }
+
+.input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  line-height: inherit;
+  caret-color: var(--yellow);
+}
+
+/* the "'-> " arrow sits inline before the textarea */
+.cmdline { display: flex; align-items: flex-start; }
+.cmdline .arrow { white-space: pre; flex-shrink: 0; }
+.cmdline .input { flex: 1; min-width: 0; }
+.input-row.busy { opacity: .4; }
+
+/* ---------------- Colour helpers ---------------- */
+.muted  { color: var(--muted); }
+.cyan   { color: var(--cyan); }
+.green  { color: var(--green); }
+.purple { color: var(--purple); }
+.orange { color: var(--orange); }
+.yellow { color: var(--yellow); }
+.red    { color: var(--red); }
+.italic { font-style: italic; }
+.bold   { font-weight: 700; }
+
+.gradient {
+  background: linear-gradient(90deg, #ffd99a, #ff9e9e 50%, #c9a7ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (max-width: 600px) {
+  .window { width: 96vw; height: 82vh; }
+  .screen { font-size: 13px; padding: 12px; }
+}

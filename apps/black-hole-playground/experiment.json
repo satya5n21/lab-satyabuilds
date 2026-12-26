@@ -1,7 +1,7 @@
 {
   "id": "black-hole-playground",
   "number": 12,
-  "order": 120,
+  "order": 20,
   "title": "Black Hole Playground",
   "category": "Gravity sandbox",
   "description": "Tune a black hole's gravity, drop stars into its pull and watch matter orbit, accelerate and fall past the event horizon while the starfield bends around it.",

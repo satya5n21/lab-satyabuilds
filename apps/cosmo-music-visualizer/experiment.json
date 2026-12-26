@@ -1,7 +1,7 @@
 {
   "id": "cosmo",
   "number": 2,
-  "order": 40,
+  "order": 100,
   "title": "Cosmo Music Visualizer",
   "category": "Sound into color",
   "description": "Turn a track into a living cosmic scene with an audio-reactive visualizer.",
