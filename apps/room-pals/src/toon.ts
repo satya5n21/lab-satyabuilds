@@ -93,6 +93,15 @@ export const ball = (rx: number, ry = rx, rz = rx, detail = 12) => new THREE.Sph
 export const tube = (pts: [number, number, number][], r: number, closed = false, sides = 6) =>
   new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed), pts.length * 3, r, sides, closed);
 
+/** A hinged part: whatever is modelled around its own origin turns around this point of the parent. */
+export function joint(parent: THREE.Object3D, x: number, y: number, z: number, part: THREE.Object3D) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  g.add(part);
+  parent.add(g);
+  return g;
+}
+
 /** Soft round spot, used for contact shadows and glows. */
 export function spot(rgb: string, stops: [at: number, alpha: number][]) {
   const c = document.createElement('canvas');
@@ -115,11 +124,4 @@ export function blobShadow(radius: number) {
   );
   m.renderOrder = -1;
   return m;
-}
-
-export const glowMap = spot('255,255,255', [[0, 1], [0.25, 0.45], [1, 0]]);
-export function glow(color: number, size: number, opacity = 0.9) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  s.scale.setScalar(size);
-  return s;
 }

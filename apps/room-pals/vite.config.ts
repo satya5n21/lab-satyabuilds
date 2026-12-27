@@ -49,7 +49,7 @@ export default defineConfig(({ mode }) => {
   const phone = mode === 'phone';
   const port = phone ? 5480 : 5180;
   return {
-    base: './', // works at the root of a domain or in a folder such as /christmas-ar/
+    base: './', // works at the root of a domain or in a folder such as /room-pals/
     plugins: phone ? [basicSsl(), phoneCode(port), phoneSpeed()] : [],
     server: { port, strictPort: true },
     build: { chunkSizeWarningLimit: 800 }, // Three.js alone is about 600 kB.

@@ -1,18 +1,18 @@
 import * as THREE from 'three';
 
-/** Adds the greeting along the bottom and returns a JPEG. */
+/** Signs it along the bottom and returns a JPEG. */
 async function finish(c: HTMLCanvasElement) {
   const g = c.getContext('2d')!, w = c.width, h = c.height, u = Math.min(w, h) / 100;
   const fade = g.createLinearGradient(0, h - u * 34, 0, h);
-  fade.addColorStop(0, 'rgba(90,12,24,0)');
-  fade.addColorStop(1, 'rgba(90,12,24,.78)');
+  fade.addColorStop(0, 'rgba(8,48,46,0)');
+  fade.addColorStop(1, 'rgba(8,48,46,.7)');
   g.fillStyle = fade;
   g.fillRect(0, h - u * 34, w, u * 34);
   await document.fonts.load(`${u * 9}px "Cherry Bomb One"`);
   g.fillStyle = '#fff';
   g.textAlign = 'center';
   g.font = `${u * 9}px "Cherry Bomb One", sans-serif`;
-  g.fillText(`Merry Christmas ${new Date().getFullYear()}`, w / 2, h - u * 7.5);
+  g.fillText('My room pals', w / 2, h - u * 7.5);
   return new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('Could not save the photo'))), 'image/jpeg', 0.92));
 }
 
@@ -20,7 +20,7 @@ async function finish(c: HTMLCanvasElement) {
 export function snapPage(video: HTMLVideoElement, scene: HTMLCanvasElement) {
   const c = document.createElement('canvas'), g = c.getContext('2d')!;
   const w = (c.width = scene.width), h = (c.height = scene.height);
-  g.fillStyle = '#4a2329';
+  g.fillStyle = '#173f3d';
   g.fillRect(0, 0, w, h);
   const vw = video.videoWidth, vh = video.videoHeight;
   if (vw && vh) {

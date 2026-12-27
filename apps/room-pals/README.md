@@ -1,6 +1,6 @@
-# Christmas in your room
+# Room Pals
 
-A website that opens the phone's camera and lets people put a Christmas tree, a playful cat and a surprise gift in their own room. No app to install.
+A website that opens the phone's camera and lets people put cats in five colours, a puppy, a cartoon kid and a laptop in their own room. No app to install.
 
 | Command | What it does |
 |---|---|
@@ -12,12 +12,14 @@ A website that opens the phone's camera and lets people put a Christmas tree, a 
 
 ## What people can do
 
-- **Tree**: builds itself branch by branch. Tap it to change the lights.
-- **Cat**: starts running the moment it lands. Tap the floor to call it, tap the cat to pet it. It walks round the other things, bats at the baubles, and stares at Santa.
-- **Gift**: tap it and Santa's sleigh flies out and circles round you, so you have to turn to follow it.
+- **Cats** (ginger, grey, black, white, pink): start running the moment they land. Tap one to pet it.
+- **Dog**: runs, wags, pants and woofs.
+- **Kid**: waves hello. Tap for a dance party.
+- **Laptop**: opens itself. Tap it to switch between code, an aquarium and a bouncing ball. The others wander over and type on it.
+- Tap the floor and everyone comes running.
 - Drag to move, pinch to resize, twist two fingers to turn.
-- Take a photo, let it snow, play music.
-- **Send a gift**: makes a link with a message inside. Whoever opens it places the gift in their room and taps it to read the message. The message lives after the `#` in the link, so it never reaches a server.
+- Take a photo, turn on soap bubbles, play music.
+- **Send a hello**: makes a link with a message inside. Whoever opens it places the kid in their room and taps to read the message. The message lives after the `#` in the link, so it never reaches a server.
 
 ## Two kinds of AR
 
@@ -31,9 +33,11 @@ If WebXR fails to start, the site falls back to the second kind by itself. WebXR
 ## Where things are
 
 - `src/main.ts`: screens, placing, gestures, the frame loop
-- `src/items/`: `tree.ts`, `cat.ts`, `gift.ts`, `sleigh.ts`, and what they share in `item.ts`
+- `src/items/`: `cat.ts` (colours are in `COATS`), `dog.ts`, `kid.ts`, `laptop.ts`; `walker.ts` is how the first three get about, `item.ts` what everything shares
 - `src/toon.ts`: the cartoon look (`clay` turns coloured shapes into one outlined mesh)
-- `src/particles.ts`: sparkles and snow
+- `src/particles.ts`: sparkles and bubbles
 - `src/speed.ts`: while `npm run phone` runs, prints the phone's frame rate in the terminal (not in the built site)
-- `src/photo.ts`, `src/greeting.ts`, `src/sound.ts`: photos, gift links, sounds (all synthesised; the tunes are out of copyright)
+- `src/photo.ts`, `src/greeting.ts`, `src/sound.ts`: photos, message links, sounds (all synthesised; the tunes are out of copyright)
 - `public/models/cat.glb`: Mikan, built by `make_models.py` in the Chibi AR project with `nu` and `nv` in `surface()` scaled to 60%, so phones have less to draw
+
+This was "Christmas in Your Room" until December 2026. `/christmas-ar/` redirects here (`site/public/_redirects`), and message links made back then still open.

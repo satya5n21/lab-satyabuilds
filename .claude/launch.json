@@ -75,6 +75,15 @@
         "dev:ghostie"
       ],
       "port": 5194
+    },
+    {
+      "name": "room-pals",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:room-pals"
+      ],
+      "port": 5180
     }
   ]
 }

@@ -78,36 +78,45 @@ export class Sparkles {
   }
 }
 
-/** Endless snowfall in a box that follows the camera, so it is always all around you. */
-export class Snow {
+/** Soap bubbles drifting up through a box that follows the camera, so they are always all around you. */
+export class Bubbles {
   readonly points: THREE.Points;
   private u = { px: { value: 1 }, time: { value: 0 }, eye: { value: new THREE.Vector3() }, amount: { value: 0 } };
-  on = true;
-  constructor(px: { value: number }, count = 450) {
+  on = false;
+  constructor(px: { value: number }, count = 130) {
     this.u.px = px;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3).map(() => Math.random()), 3));
     this.points = new THREE.Points(g, new THREE.ShaderMaterial({
       uniforms: this.u, transparent: true, depthWrite: false,
       vertexShader: /* glsl */ `
-        uniform float px, time, amount; uniform vec3 eye; varying float fade;
+        uniform float px, time, amount; uniform vec3 eye; varying float fade, hue;
         const vec3 BOX = vec3(6.0, 4.0, 6.0);
         void main() {
           float k = fract(position.x * 17.0 + position.z * 31.0);
           vec3 p = position * BOX;
-          p.y -= time * (0.28 + k * 0.3);
+          p.y += time * (0.1 + k * 0.14);
           p.x += sin(time * (0.5 + k) + position.z * 40.0) * 0.18;
           p.z += cos(time * (0.4 + k) + position.x * 40.0) * 0.18;
           vec3 d = mod(p - eye, BOX) - BOX * 0.5;
           vec4 mv = viewMatrix * vec4(eye + d, 1.0);
           float dist = length(d);
           fade = smoothstep(3.0, 1.8, dist) * smoothstep(0.35, 0.8, dist) * step(k, amount);
+          hue = k * 6.3 + time * 0.5;
           gl_Position = projectionMatrix * mv;
-          gl_PointSize = (0.012 + 0.016 * k) * px * projectionMatrix[1][1] / max(0.2, -mv.z);
+          gl_PointSize = (0.05 + 0.08 * k) * px * projectionMatrix[1][1] / max(0.2, -mv.z);
         }`,
       fragmentShader: /* glsl */ `
-        varying float fade;
-        void main() { gl_FragColor = vec4(1.0, 1.0, 1.0, fade * 0.92 * smoothstep(0.5, 0.22, length(gl_PointCoord - 0.5))); }`,
+        varying float fade, hue;
+        void main() {
+          vec2 p = gl_PointCoord * 2.0 - 1.0;
+          float r = length(p);
+          if (r > 1.0) discard;
+          float rim = smoothstep(0.55, 0.93, r) * smoothstep(1.0, 0.94, r);
+          float shine = smoothstep(0.2, 0.08, length(p - vec2(-0.38, -0.42)));
+          vec3 film = 0.75 + 0.25 * cos(hue + p.x * 2.0 + p.y * 3.0 + vec3(0.0, 2.1, 4.2));
+          gl_FragColor = vec4(mix(film, vec3(1.0), shine), fade * max(0.06 + rim * 0.7, shine * 0.95));
+        }`,
     }));
     this.points.frustumCulled = false;
     this.points.renderOrder = 4;

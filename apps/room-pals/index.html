@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Phones refuse the camera on http pages. Everything after # (messages from friends) is kept. -->
+    <script>if (location.protocol === 'http:' && /\.[a-z]+$/i.test(location.hostname)) location.replace('https' + location.href.slice(4));</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1b7f79" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="description" content="Open your camera and put cats in five colours, a puppy, a cartoon kid and a laptop in your own room." />
+    <meta property="og:title" content="Room Pals: put a new pal in your room" />
+    <meta property="og:description" content="Open your camera and put cats in five colours, a puppy, a cartoon kid and a laptop in your own room." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b7f79'/%3E%3Cg fill='%23fff'%3E%3Cellipse cx='16' cy='21' rx='6.5' ry='5'/%3E%3Cellipse cx='7.5' cy='14.5' rx='2.5' ry='3.3'/%3E%3Cellipse cx='13' cy='9.5' rx='2.5' ry='3.3'/%3E%3Cellipse cx='19' cy='9.5' rx='2.5' ry='3.3'/%3E%3Cellipse cx='24.5' cy='14.5' rx='2.5' ry='3.3'/%3E%3C/g%3E%3C/svg%3E" />
+    <title>Room Pals</title>
+  </head>
+  <body>
+    <video id="camera" playsinline muted autoplay></video>
+    <svg id="poster" viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <rect x="-1000" width="2400" height="800" fill="#1b7f79" />
+      <g fill="#23908a"><path d="M-960 0h40v560h-40zM-800 0h40v560h-40zM-640 0h40v560h-40zM-480 0h40v560h-40zM-320 0h40v560h-40zM-160 0h40v560h-40zM0 0h40v560H0zM160 0h40v560h-40zM320 0h40v560h-40zM480 0h40v560h-40zM640 0h40v560h-40zM800 0h40v560h-40zM960 0h40v560h-40zM1120 0h40v560h-40zM1280 0h40v560h-40z" /></g>
+      <g transform="translate(0 -28)">
+      <rect x="262" y="196" width="150" height="176" rx="12" fill="#fff6e4" />
+      <rect x="274" y="208" width="126" height="152" rx="5" fill="#a9e3ee" />
+      <circle cx="368" cy="246" r="20" fill="#ffd35c" />
+      <path d="M274 330q34-34 68-10t58-14v54H274z" fill="#7ccb8f" />
+      <path d="M337 208v152M274 284h126" stroke="#fff6e4" stroke-width="8" />
+      <rect x="250" y="366" width="174" height="14" rx="5" fill="#f0dcb8" />
+      <!-- picture -->
+      <rect x="-8" y="226" width="104" height="88" rx="8" fill="#ffc53d" />
+      <rect x="2" y="236" width="84" height="68" rx="3" fill="#fff6e4" />
+      <path d="M44 290c-26-16-24-34-12-34 6 0 10 4 12 9 2-5 6-9 12-9 12 0 14 18-12 34z" fill="#e8553f" />
+      </g>
+      <rect x="-1000" y="404" width="2400" height="14" fill="#fff6e4" />
+      <rect x="-1000" y="418" width="2400" height="382" fill="#fffaf0" />
+      <ellipse cx="200" cy="474" rx="226" ry="42" fill="#ffd98a" />
+      <ellipse cx="200" cy="474" rx="192" ry="33" fill="#ffe6b3" />
+    </svg>
+    <canvas id="scene"></canvas>
+
+    <!-- Everything in here stays on top of the camera, including during WebXR. -->
+    <div id="ui">
+      <div id="stage" aria-label="Camera view. Tap the floor or things you have placed."></div>
+      <div id="labels" aria-live="polite"></div>
+
+      <main id="start">
+        <header>
+          <h1 id="title">Put a new pal in your room</h1>
+        </header>
+        <div id="start-panel">
+          <p id="start-text">Open your camera, point it at the floor, and place cats, a puppy, a cartoon kid and a laptop.</p>
+          <button id="open" class="primary" type="button" disabled>Waking everyone up…</button>
+          <label id="smooth-row" hidden>
+            <input id="smooth" type="checkbox" role="switch" />
+            <span><b>Smooth mode</b> Faster, but you can’t walk around things.</span>
+          </label>
+          <p class="small">The camera picture stays on your phone.</p>
+          <div id="desk" hidden>
+            <canvas id="qr" width="132" height="132"></canvas>
+            <p>This is made for phones. Scan to open it on yours.</p>
+          </div>
+        </div>
+      </main>
+
+      <div id="hud" hidden>
+        <div id="top">
+          <button id="leave" type="button" aria-label="Close camera">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+          <button id="send" type="button">Send a hello</button>
+        </div>
+        <p id="toast" role="status" hidden></p>
+        <div id="struggling" role="status" hidden>
+          <p>This is running slowly on your phone.</p>
+          <button id="go-smooth" type="button">Use smooth mode</button>
+          <button id="stay" type="button">Stay here</button>
+        </div>
+        <div id="bottom">
+          <div id="tray" role="group" aria-label="Things to place"></div>
+          <div id="tools">
+            <button id="bubbles" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24"><circle cx="9.5" cy="14" r="6.5" /><circle cx="18" cy="6.5" r="3" /><path d="M6 13a3.5 3.5 0 0 1 3-3" /></svg>
+              <span>Bubbles</span>
+            </button>
+            <button id="shutter" type="button" aria-label="Take a photo"><i></i></button>
+            <button id="music" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></svg>
+              <span>Music</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="card" class="sheet" role="dialog" aria-modal="true" aria-labelledby="card-title" hidden>
+        <div class="paper">
+          <h2 id="card-title">A message for you</h2>
+          <p id="card-text"></p>
+          <p id="card-from"></p>
+          <button id="card-send" class="primary" type="button">Send a hello back</button>
+          <button class="plain" data-close type="button">Keep playing</button>
+        </div>
+      </div>
+
+      <form id="compose" class="sheet" role="dialog" aria-modal="true" aria-labelledby="compose-title" hidden>
+        <div class="paper">
+          <h2 id="compose-title">Send a hello</h2>
+          <p>They place the kid in their own room and tap to get your message.</p>
+          <label for="from">Your name</label>
+          <input id="from" maxlength="30" autocomplete="given-name" enterkeyhint="next" required />
+          <label for="message">Message</label>
+          <textarea id="message" maxlength="140" rows="3" required>Hi! I sent a little pal over to keep you company.</textarea>
+          <button id="compose-share" class="primary" type="submit">Share link</button>
+          <p id="compose-note" class="small" role="status">The message is stored in the link itself, so anyone with the link can read it.</p>
+          <button class="plain" data-close type="button">Cancel</button>
+        </div>
+      </form>
+
+      <div id="photo" class="sheet" role="dialog" aria-modal="true" aria-label="Your photo" hidden>
+        <div class="paper print">
+          <img id="photo-img" alt="Your room pals photo" />
+          <button id="photo-share" class="primary" type="button">Share photo</button>
+          <a id="photo-save" class="plain" download="my-room-pals.jpg">Save to phone</a>
+          <button class="plain" data-close type="button">Take another</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

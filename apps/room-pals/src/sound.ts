@@ -2,15 +2,13 @@
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
 // [midi note (0 = rest), beats]
-const JINGLE: [number, number][] = [
-  [76, 1], [76, 1], [76, 2], [76, 1], [76, 1], [76, 2], [76, 1], [79, 1], [72, 1.5], [74, 0.5], [76, 4],
-  [77, 1], [77, 1], [77, 1.5], [77, 0.5], [77, 1], [76, 1], [76, 1], [76, 0.5], [76, 0.5], [76, 1], [74, 1], [74, 1], [76, 1], [74, 2], [79, 2],
-  [76, 1], [76, 1], [76, 2], [76, 1], [76, 1], [76, 2], [76, 1], [79, 1], [72, 1.5], [74, 0.5], [76, 4],
-  [77, 1], [77, 1], [77, 1.5], [77, 0.5], [77, 1], [76, 1], [76, 1], [76, 0.5], [76, 0.5], [79, 1], [79, 1], [77, 1], [74, 1], [72, 4],
+const TWINKLE_A: [number, number][] = [[72, 1], [72, 1], [79, 1], [79, 1], [81, 1], [81, 1], [79, 2], [77, 1], [77, 1], [76, 1], [76, 1], [74, 1], [74, 1], [72, 2]];
+const TWINKLE_B: [number, number][] = [[79, 1], [79, 1], [77, 1], [77, 1], [76, 1], [76, 1], [74, 2]];
+const JACQUES: [number, number][] = [
+  [72, 1], [74, 1], [76, 1], [72, 1], [72, 1], [74, 1], [76, 1], [72, 1], [76, 1], [77, 1], [79, 2], [76, 1], [77, 1], [79, 2],
+  [79, 0.5], [81, 0.5], [79, 0.5], [77, 0.5], [76, 1], [72, 1], [79, 0.5], [81, 0.5], [79, 0.5], [77, 0.5], [76, 1], [72, 1], [72, 1], [67, 1], [72, 2], [72, 1], [67, 1], [72, 2],
 ];
-const DECK_A: [number, number][] = [[79, 1.5], [77, 0.5], [76, 1], [74, 1], [72, 1], [74, 1], [76, 1], [72, 1], [74, 0.5], [76, 0.5], [77, 0.5], [74, 0.5], [76, 1.5], [74, 0.5], [72, 1], [71, 1], [72, 2]];
-const DECK_B: [number, number][] = [[74, 1.5], [76, 0.5], [77, 1], [74, 1], [76, 1.5], [77, 0.5], [79, 1], [74, 1], [76, 0.5], [78, 0.5], [79, 1], [81, 0.5], [83, 0.5], [84, 1], [83, 1], [81, 1], [79, 2]];
-const SONG = [...JINGLE, [0, 2], ...DECK_A, ...DECK_A, ...DECK_B, ...DECK_A, [0, 2]] as [number, number][];
+const SONG: [number, number][] = [...TWINKLE_A, ...TWINKLE_B, ...TWINKLE_B, ...TWINKLE_A, [0, 2], ...JACQUES, [0, 2]];
 
 class Sound {
   private ctx: AudioContext | null = null;
@@ -73,9 +71,7 @@ class Sound {
 
   pop() { this.run((t) => { const o = this.tone(260, t, 0.16, 0.5); o.frequency.exponentialRampToValueAtTime(720, t + 0.09); }); }
   chime(shift = 0) { this.run((t) => [72, 76, 79, 84].forEach((n, i) => this.celesta(n + shift * 2, t + i * 0.07, 0.24))); }
-  bell(level = 1) { this.run((t) => { for (const f of [4200, 5650, 7100]) this.tone(f, t, 0.13, 0.045 * level); this.hiss(t, 0.07, 0.12 * level, 7500, 2); }); }
-  rattle() { this.run((t) => { for (let i = 0; i < 9; i++) { this.hiss(t + i * 0.1, 0.06, 0.35, 1100 + (i % 3) * 400, 1.5); this.tone(95 + (i % 2) * 20, t + i * 0.1, 0.07, 0.3, 'triangle'); } }); }
-  fanfare() { this.run((t) => { [67, 72, 76, 79, 84, 88].forEach((n, i) => this.celesta(n, t + i * 0.09, 0.28)); this.hiss(t, 0.9, 0.22, 3200, 0.6); }); }
+  key() { this.run((t) => { this.hiss(t, 0.03, 0.3, 2400, 2); this.tone(180, t, 0.03, 0.12, 'triangle'); }); }
   shutter() { this.run((t) => { this.hiss(t, 0.04, 0.6, 2600, 1); this.hiss(t + 0.09, 0.05, 0.45, 1800, 1); }); }
 
   /** A sawtooth through two moving formants: "m-ee-ow". */
@@ -100,6 +96,11 @@ class Sound {
   }
   meow() { this.voice(0.55, [520, 760, 800, 690, 520], [420, 800, 1000, 900, 500], [1500, 2600, 2300, 1500, 1000], 0.7); }
   mrrp() { this.voice(0.22, [430, 520, 720], [500, 700, 900], [1600, 2000, 2400], 0.55); }
+  woof() {
+    this.voice(0.16, [330, 420, 250], [500, 950, 500], [1100, 1700, 900], 0.9);
+    this.run((t) => this.hiss(t, 0.1, 0.25, 900, 0.8));
+  }
+  giggle() { this.run((t) => [0, 1, 2, 3].forEach((i) => { const o = this.tone(620 - i * 35, t + i * 0.12, 0.11, 0.22, 'triangle'); o.frequency.linearRampToValueAtTime(760 - i * 40, t + i * 0.12 + 0.05); })); }
   purr() { this.run((t) => { for (let i = 0; i < 34; i++) this.hiss(t + i * 0.042, 0.035, 0.32 * Math.sin((i / 34) * Math.PI) + 0.02, 190 + (i > 16 ? 50 : 0), 1.2); }); }
 
   get playing() { return this.timer !== 0; }
@@ -109,7 +110,7 @@ class Sound {
     if (!on || !this.ctx) return;
     this.i = 0;
     this.next = this.ctx.currentTime + 0.15;
-    const beat = 0.3;
+    const beat = 0.42;
     this.timer = window.setInterval(() => {
       const c = this.ctx!;
       if (c.state !== 'running') return;

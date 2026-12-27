@@ -10,7 +10,7 @@
         "apps/packet-panic",
         "apps/black-hole-playground",
         "apps/ghostie-tiny-browser-companion",
-        "apps/christmas-ar"
+        "apps/room-pals"
     ],
     "scripts": {
         "capture": "node scripts/capture-stills.mjs",
@@ -27,7 +27,7 @@
         "dev:black-hole-playground": "npm run dev --workspace=black-hole-playground",
         "dev:the-stars-remain":"npm run dev --workspace=the-stars-remain",
         "dev:ghostie": "npm run dev --workspace=ghostie-tiny-browser-companion",
-        "dev:christmas-ar": "npm run dev --workspace=christmas-ar",
+        "dev:room-pals": "npm run dev --workspace=room-pals",
         "build:site": "node scripts/build-hub.mjs",
         "build:cosmo-music-visualizer": "npm run build --workspace=cosmos-music-visualizer-argon",
         "build:production-panic": "npm run build --workspace=production-panic",
@@ -35,8 +35,8 @@
         "build:black-hole-playground": "npm run build --workspace=black-hole-playground",
         "build:the-stars-remain": "npm run build --workspace=the-stars-remain",
         "build:ghostie": "npm run build --workspace=ghostie-tiny-browser-companion",
-        "build:christmas-ar": "npm run build --workspace=christmas-ar",
-        "build:static": "npm run build:cosmo-music-visualizer && npm run build:production-panic && npm run build:the-stars-remain && npm run build:packet-panic && npm run build:black-hole-playground && npm run build:cosmic-timeline-btn && npm run build:verya-planet-of-living-light && npm run build:ghostie && npm run build:christmas-ar && npm run build:site && node scripts/build-static.mjs",
+        "build:room-pals": "npm run build --workspace=room-pals",
+        "build:static": "npm run build:cosmo-music-visualizer && npm run build:production-panic && npm run build:the-stars-remain && npm run build:packet-panic && npm run build:black-hole-playground && npm run build:cosmic-timeline-btn && npm run build:verya-planet-of-living-light && npm run build:ghostie && npm run build:room-pals && npm run build:site && node scripts/build-static.mjs",
         "build": "npm run build:static",
         "preview": "npm run build:static && wrangler dev",
         "deploy": "npm run build:static && wrangler deploy",

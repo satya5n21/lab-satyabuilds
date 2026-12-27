@@ -2,17 +2,19 @@ import * as THREE from 'three';
 import { blobShadow } from '../toon';
 import { clamp } from '../rig';
 import type { Sparkles } from '../particles';
-import type { Tree } from './tree';
+import type { Laptop } from './laptop';
+import type { Walker } from './walker';
 
 /** What items can see of the world around them. */
 export interface World {
   camera: THREE.Vector3;
   sparkles: Sparkles;
-  /** Something flying past that is worth staring at. */
-  spectacle: THREE.Vector3 | null;
-  tree: Tree | null;
-  /** Everything standing on the floor except the cat. */
+  /** The laptop, once it is in the room. */
+  laptop: Laptop | null;
+  /** Everything standing on the floor. */
   obstacles: Item[];
+  /** Those of them that move about. */
+  walkers: Walker[];
 }
 
 /** Something you can put on the floor, drag, resize and tap. */

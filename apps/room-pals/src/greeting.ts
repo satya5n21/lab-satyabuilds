@@ -1,6 +1,6 @@
 export interface Greeting { from: string; message: string }
 
-/** A gift link carries its message after the #, a part of the address that browsers never send to the server. */
+/** A hello link carries its message after the #, a part of the address that browsers never send to the server. */
 export function readGreeting(): Greeting | null {
   const p = new URLSearchParams(location.hash.slice(1));
   const from = (p.get('from') ?? '').trim().slice(0, 30), message = (p.get('msg') ?? '').trim().slice(0, 140);
