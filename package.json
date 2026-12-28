@@ -21,6 +21,7 @@
         "dev:sunrise-terminal": "vite apps/sunrise-terminal/site --host 127.0.0.1 --port 5194",
         "dev:pelagic": "vite apps/pelagic/site --host 127.0.0.1 --port 5177",
         "dev:starship-success": "vite apps/starship-success/site --host 127.0.0.1 --port 5178",
+        "dev:wings-of-titan": "vite apps/wings-of-titan/site --host 127.0.0.1 --port 5197",
         "dev:production-panic": "npm run dev --workspace=production-panic",
         "dev:packet-panic": "npm run dev --workspace=packet-panic",
         "dev:black-hole-playground": "npm run dev --workspace=black-hole-playground",

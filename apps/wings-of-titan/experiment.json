@@ -1,0 +1,31 @@
+{
+  "id": "wings-of-titan",
+  "number": 17,
+  "order": 160,
+  "title": "Wings of Titan",
+  "category": "Free flight",
+  "description": "Strap on wings and fly over Saturn's largest moon. Flap, fold into a dive, and skim the methane sea for a burst of speed.",
+  "tag": "Flight game",
+  "cta": "Fly",
+  "accent": "#e8a55c",
+  "status": "live",
+  "date": "2026-12-28",
+  "route": "/wings-of-titan/",
+  "output": "site",
+  "media": [
+    "webgl",
+    "audio"
+  ],
+  "input": [
+    "pointer",
+    "touch",
+    "keyboard"
+  ],
+  "capture": {
+    "waitMs": 6000,
+    "hide": [
+      "#hud",
+      "#mouse-reticle"
+    ]
+  }
+}

@@ -75,6 +75,15 @@
         "dev:room-pals"
       ],
       "port": 5180
+    },
+    {
+      "name": "wings-of-titan",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:wings-of-titan"
+      ],
+      "port": 5197
     }
   ]
 }

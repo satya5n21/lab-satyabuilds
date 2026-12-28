@@ -19,6 +19,7 @@ A small monorepo for independent web experiments.
 - `ghostie-tiny-browser-companion`: Vite, vanilla JavaScript, SVG, Canvas 2D and Web Audio (Ghostie, a tiny ghost that lives in your browser).
 - `room-pals`: Vite, TypeScript, Three.js, WebXR and Web Audio (Room Pals, camera AR for phones).
 - `sunrise-terminal`: standalone HTML, CSS and JavaScript, a browser terminal that runs JavaScript on a minimal sunrise (the v1 shell themes sit beside it in `v1/`).
+- `wings-of-titan`: standalone HTML and Three.js (from a CDN), a winged free-flight game over Titan.
 - `VERYA-planet-of-living-light`: React, TypeScript, Vite, Tailwind, and Three.js (VEYRA, an alien world).
 
 ## Experiment manifests
@@ -51,6 +52,7 @@ npm run dev:black-hole-playground
 npm run dev:ghostie
 npm run dev:room-pals
 npm run dev:sunrise-terminal
+npm run dev:wings-of-titan
 npm run dev:verya-planet-of-living-light
 ```
 
@@ -73,7 +75,7 @@ npm run deploy
 The combined site is assembled in `deployment/public`. The homepage is at `/`,
 the Dyson Sphere app is at `/dyson-sphere/`, and the music visualizer is at
 `/cosmo-music-visualizer/`. Pelagic is at `/pelagic/`, and Production Panic is
-at `/production-panic/`. Packet Panic is at `/packet-panic/`. Petunia Hour is at `/petunia-hour/`. Counting Friends is at `/counting-friends/`. Ghostie is at `/ghostie/`. Room Pals is at `/room-pals/`. Sunrise Terminal is at `/sunrise-terminal/`. The Cosmic Timeline is at
+at `/production-panic/`. Packet Panic is at `/packet-panic/`. Petunia Hour is at `/petunia-hour/`. Counting Friends is at `/counting-friends/`. Ghostie is at `/ghostie/`. Room Pals is at `/room-pals/`. Sunrise Terminal is at `/sunrise-terminal/`. Wings of Titan is at `/wings-of-titan/`. The Cosmic Timeline is at
 `/cosmic-timeline-btn/`. VEYRA is at `/verya-planet-of-living-light/`, and Chopstick Catch is at `/starship-success/`.
 `wrangler.jsonc` points Cloudflare Wrangler at that assembled directory.
 
