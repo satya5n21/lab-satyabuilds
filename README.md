@@ -20,7 +20,7 @@ A small monorepo for independent web experiments.
 - `room-pals`: Vite, TypeScript, Three.js, WebXR and Web Audio (Room Pals, camera AR for phones).
 - `sunrise-terminal`: standalone HTML, CSS and JavaScript, a browser terminal that runs JavaScript on a minimal sunrise (the v1 shell themes sit beside it in `v1/`).
 - `wings-of-titan`: standalone HTML and Three.js (from a CDN), a winged free-flight game over Titan.
-- `pocket-bolt`: standalone HTML, Three.js and MediaPipe Hand Landmarker (from CDNs), a tiny camera AR robot you play with by hand.
+- `pocket-bolt`: standalone HTML, Three.js and MediaPipe Hand Landmarker (from CDNs), a tiny camera AR Claude you play with by hand.
 - `VERYA-planet-of-living-light`: React, TypeScript, Vite, Tailwind, and Three.js (VEYRA, an alien world).
 
 ## Experiment manifests

@@ -4,14 +4,14 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Pocket Bolt</title>
-<meta name="description" content="A tiny robot that lives in your phone's camera. Hold out your palm and he lands on it." />
-<meta name="theme-color" content="#ffc02e" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 7V3' stroke='%23222' stroke-width='2'/%3E%3Ccircle cx='16' cy='3' r='2' fill='%2314cdbd'/%3E%3Ccircle cx='16' cy='19' r='12' fill='%23fff' stroke='%23222' stroke-width='1.5'/%3E%3Crect x='7' y='13' width='18' height='12' rx='6' fill='%23111'/%3E%3Cpath d='M13 17v4M19 17v4' stroke='%2329f3df' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+<meta name="description" content="Claude, tiny, in your phone's camera. Hold out your palm and Claude lands on it." />
+<meta name="theme-color" content="#f0eee6" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23d97757' d='M2 3h12v4h2v2h-2v4h-1v-2h-1v2h-1v-2H5v2H4v-2H3v2H2V9H0V7h2z'/%3E%3Cpath fill='%2317110e' d='M4 5h1v2H4zM11 5h1v2h-1z'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js" crossorigin />
 <style>
   :root {
-    --box: #ffc02e; --ink: #17140c; --led: #29f3df;
+    --box: #f0eee6; --ink: #1f1a17; --clay: #d97757;
     --pad: 16px;
     --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px);
     --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px);
@@ -30,7 +30,7 @@
   #debug { pointer-events: none; }
   [hidden] { display: none !important; }
   button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
-  button:focus-visible { outline: 3px solid var(--led); outline-offset: 3px; }
+  button:focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
 
   /* Start screen */
   #start {
@@ -73,20 +73,20 @@
   #moves.gone { opacity: 0; translate: -50% 30px; pointer-events: none; }
   #moves li { padding: 11px 6px 12px; text-align: center; font-size: 13px; line-height: 1.3; transition: background .15s, color .15s; }
   #moves b { display: block; font-size: 16px; }
-  #moves li.done b::after { content: " ✓"; color: var(--led); }
-  #moves li.now { background: var(--led); color: var(--ink); }
+  #moves li.done b::after { content: " ✓"; color: var(--clay); }
+  #moves li.now { background: var(--clay); color: var(--ink); }
   #moves li.now b::after { color: inherit; }
   @media (prefers-reduced-motion: reduce) { #flip svg { animation: none !important; } #moves { transition: none; } }
 </style>
 </head>
 <body>
 <video id="cam" playsinline muted autoplay></video>
-<canvas id="stage" aria-label="Bolt, a tiny round robot"></canvas>
+<canvas id="stage" aria-label="Claude, as a tiny terracotta block creature"></canvas>
 <canvas id="debug" hidden></canvas>
 
 <main id="start">
   <h1>Pocket<br>Bolt</h1>
-  <p id="pitch">A tiny robot for your camera. Hold out your palm and he lands on it.</p>
+  <p id="pitch">A tiny Claude for your camera. Hold out your palm for a landing.</p>
   <p id="problem" role="alert" hidden></p>
   <div class="actions">
     <button id="go" disabled>Start camera</button>
@@ -106,9 +106,9 @@
     </button>
   </div>
   <ul id="moves">
-    <li data-move="palm"><b>Open palm</b>he lands</li>
+    <li data-move="palm"><b>Open palm</b>Claude lands</li>
     <li data-move="pinch"><b>Pinch</b>lift, let go</li>
-    <li data-move="poke"><b>Poke</b>he giggles</li>
+    <li data-move="poke"><b>Poke</b>Claude giggles</li>
   </ul>
 </div>
 
@@ -152,7 +152,7 @@ async function createTracker({ lib, model, cpu }) {
 }
 if (typeof importScripts === 'function') {
   let tracker, tiny, lastLight = -1e9;
-  // Average colour of the room, so the robot can be lit to match.
+  // Average colour of the room, so Claude can be lit to match.
   const roomLight = (image, now) => {
     if (now - lastLight < 700) return null;
     lastLight = now;
@@ -192,7 +192,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 let THREE;
 try { THREE = await import(/* @vite-ignore */ THREE_URL); } catch {
-  $('problem').textContent = "Bolt couldn't load. Check your connection, then reload the page.";
+  $('problem').textContent = "Claude couldn't load. Check your connection, then reload the page.";
   $('problem').hidden = false; $('pitch').hidden = true;
   throw new Error('three.js did not load');
 }
@@ -222,7 +222,7 @@ const sound = (() => {
           out.connect(limit).connect(ctx.destination);
         }
         ctx.resume();
-      } catch { /* silent robot */ }
+      } catch { /* silent Claude */ }
     },
     toggle() { on = !on; return on; },
     sleep(yes) { if (ctx) yes ? ctx.suspend() : ctx.resume(); },
@@ -246,12 +246,12 @@ const sound = (() => {
 /* ───────── Scene. One unit is 8 cm; the camera sits at the origin looking down -z ───────── */
 const canvas = $('stage'), video = $('cam');
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 40);
 const LONG_SIDE_FOV = 66; // typical phone main camera, along the long side of the picture
-const BODY = 0.36, TIP = 0.55; // body radius; centre to antenna tip
+const BODY = 0.36, TIP = 0.3; // rough body radius; centre to the top of the head, where a pinch holds
 let W = 1, H = 1, focal = 1, pixelRatio = Math.min(devicePixelRatio || 1, 2);
 
 function layout() {
@@ -289,7 +289,7 @@ const sky = new THREE.HemisphereLight('#ffffff', '#9a958c', .9);
 const sun = new THREE.DirectionalLight('#ffffff', 1.5);
 sun.position.set(-2, 4, 3);
 scene.add(sky, sun);
-const room = { target: [.6, .6, .6], now: [.6, .6, .6] };
+const room = { target: [.8, .8, .8], now: [.8, .8, .8] };
 function lightRoom(dt) {
   const k = ease(2, dt);
   room.now = room.now.map((v, i) => lerp(v, room.target[i], k));
@@ -299,93 +299,77 @@ function lightRoom(dt) {
   sky.intensity = .9 * power; sun.intensity = 1.5 * power; scene.environmentIntensity = .75 * power;
 }
 
-/* ───────── Bolt, from basic shapes ───────── */
-const LED = '#29f3df';
+/* ───────── Claude, built on the grid of the original pixel mascot ───────── */
+const CLAY = '#d97757';
 const bolt = (() => {
-  const mat = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-  const white = mat('#fbfaf6', .38), grey = mat('#b9bdc0', .45, .3), dark = mat('#2b2e31', .5), glass = mat('#050607', .16);
-  const led = new THREE.MeshBasicMaterial({ color: LED, toneMapped: false });
+  const U = .07; // one pixel: the body is 12 wide and 8 tall, eyes and legs are 1 wide and 2 tall
+  const clay = new THREE.MeshStandardMaterial({ color: CLAY, roughness: .62 });
+  const ink = new THREE.MeshStandardMaterial({ color: '#17110e', roughness: .3 });
+  /** A box with slightly softened edges, so it catches the light like a toy. */
+  const block = (w, h, d, r = .016) => {
+    const g = new THREE.BoxGeometry(w, h, d, 6, 6, 6), p = g.attributes.position, n = g.attributes.normal;
+    const half = [w / 2, h / 2, d / 2], v = new V3(), core = new V3();
+    // Move the inner grid lines next to the edges, where the rounding needs them.
+    const snap = (c, size) => { const k = Math.round((c / size + .5) * 6) - 3; return Math.sign(k) * (size / 2 - [r, r, r * .45, 0][Math.abs(k)]) * (k ? 1 : 0); };
+    for (let i = 0; i < p.count; i++) {
+      v.set(snap(p.getX(i), w), snap(p.getY(i), h), snap(p.getZ(i), d));
+      core.set(...v.toArray().map((c, a) => clamp(c, r - half[a], half[a] - r)));
+      v.sub(core);
+      if (v.lengthSq() < 1e-12) v.set(n.getX(i), n.getY(i), n.getZ(i)); else v.normalize();
+      n.setXYZ(i, v.x, v.y, v.z);
+      core.addScaledVector(v, r);
+      p.setXYZ(i, core.x, core.y, core.z);
+    }
+    return g;
+  };
   const add = (to, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); to.add(o); return o; };
-  const blob = (stops) => {
-    const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d');
-    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    stops.forEach(([at, col]) => r.addColorStop(at, col));
-    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-    return new THREE.CanvasTexture(c);
-  };
-  const glowMap = blob([[0, 'rgba(41,243,223,.9)'], [.3, 'rgba(41,243,223,.32)'], [1, 'rgba(41,243,223,0)']]);
-  const glow = (to, size, opacity, x, y, z) => {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity, toneMapped: false }));
-    s.scale.setScalar(size); s.position.set(x, y, z); to.add(s); return s;
-  };
 
   const root = new THREE.Group(), swing = new THREE.Group(), body = new THREE.Group();
   scene.add(root); root.add(swing); swing.add(body);
-  const ball = new THREE.SphereGeometry(1, 40, 28);
-  add(body, ball, white).scale.setScalar(BODY);
-  // The face is a disc, squared off a little and wrapped onto the ball, with a wider grey one as its rim.
-  const wrap = (x, y, lift) => Math.sqrt((BODY + lift) ** 2 - x * x - y * y);
-  const visor = (w, h, lift, bulge) => {
-    const g = new THREE.RingGeometry(0, 1, 56, 10), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x);
-      const k = r / (Math.abs(Math.cos(a)) ** 2.7 + Math.abs(Math.sin(a)) ** 2.7) ** (1 / 2.7);
-      const px = Math.cos(a) * k * w, py = Math.sin(a) * k * h;
-      p.setXYZ(i, px, py, wrap(px, py, lift) + bulge * (1 - r * r));
-    }
-    g.computeVertexNormals();
-    return g;
-  };
-  add(body, visor(.268, .205, .003, 0), grey);
-  add(body, visor(.248, .185, .006, .012), glass);
+  add(body, block(12 * U, 8 * U, 7 * U, .03), clay);
 
-  const face = new THREE.Group(); body.add(face);
-  const Z = new V3(0, 0, 1);
-  const onFace = (o, x, y, lift = .003) => { // lay a shape flat against the curved screen
-    const z = wrap(x, y, .016), n = new V3(x, y, z).normalize();
-    o.position.set(x, y, z).addScaledVector(n, lift);
-    o.quaternion.setFromUnitVectors(Z, n);
-  };
+  const FRONT = 3.5 * U;
+  const bar = block(U * .62, U * 1.75, .024, .008), pixel = block(U, 2 * U, .03, .009);
   const eyes = [-1, 1].map((side) => {
-    const g = new THREE.Group(); face.add(g);
-    const open = add(g, new THREE.CapsuleGeometry(.031, .046, 6, 16), led); open.scale.z = .25;
-    const happy = add(g, new THREE.TorusGeometry(.036, .0115, 8, 18, Math.PI), led, 0, -.012); happy.scale.z = .5;
-    const dizzy = add(g, new THREE.TorusGeometry(.034, .009, 8, 20), led); dizzy.scale.z = .5;
-    const dot = add(dizzy, new THREE.SphereGeometry(.011, 10, 8), led, .012);
-    const halo = glow(g, .22, .5, 0, 0, .012);
-    return { side, g, open, happy, dizzy, dot, halo };
+    const g = new THREE.Group(); body.add(g);
+    const pair = (angle, y, stretch) => { // two crossed or touching strokes: ^ when happy, x when dizzy
+      const e = new THREE.Group(); g.add(e);
+      [-1, 1].forEach((s) => { const b = add(e, bar, ink, y ? s * U * .5 : 0); b.rotation.z = s * angle; b.scale.y = stretch; });
+      return e;
+    };
+    return { side, g, open: add(g, pixel, ink), happy: pair(.78, 1, .95), dizzy: pair(.78, 0, 1.35) };
   });
-  const smile = add(face, new THREE.TorusGeometry(.034, .0075, 8, 16, Math.PI * .8), led);
-  const oh = add(face, new THREE.TorusGeometry(.019, .0075, 8, 16), led);
 
-  add(body, new THREE.CylinderGeometry(.05, .062, .035, 20), grey, 0, .352, 0);
-  const antenna = new THREE.Group(); antenna.position.y = .36; body.add(antenna);
-  add(antenna, new THREE.CylinderGeometry(.0085, .012, .16, 8), dark, 0, .08, 0);
-  const bulb = add(antenna, new THREE.SphereGeometry(.036, 18, 14), led, 0, TIP - .36, 0);
-  const bulbGlow = glow(antenna, .3, .55, 0, TIP - .36, 0);
-
+  // Arms and legs hang from the point where they join the body, so they can swing.
   const arms = [-1, 1].map((side) => {
-    const p = new THREE.Group(); p.position.set(side * .345, -.03, .03); body.add(p);
-    add(p, new THREE.SphereGeometry(.045, 14, 10), grey);
-    add(p, new THREE.CapsuleGeometry(.038, .07, 5, 12), white, side * .02, -.085, 0);
+    const p = new THREE.Group(); p.position.set(side * 5.8 * U, -U, 0); body.add(p);
+    add(p, block(2.4 * U, 2 * U, 2.4 * U), clay, side * U, 0, 0);
     return { side, p };
   });
-  const feet = [-1, 1].map((side) => {
+  const legs = [-4.5, -2.5, 2.5, 4.5].map((col, i) => {
     const f = new THREE.Group(); body.add(f);
-    const m = add(f, new THREE.SphereGeometry(.085, 18, 12), dark); m.scale.set(.95, .6, 1.25);
-    return { side, f };
+    add(f, block(1.15 * U, 2.4 * U, 1.3 * U), clay, 0, -U * .8, 0);
+    return { x: col * U, i, f };
   });
-  const jet = glow(root, .5, .4, 0, -.47, 0); jet.scale.set(.44, .26, 1);
 
+  const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d');
+  const fade = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  [[0, 'rgba(0,0,0,.62)'], [.45, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,0)']].forEach(([at, col]) => fade.addColorStop(at, col));
+  g.fillStyle = fade; g.fillRect(0, 0, 64, 64);
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
-    map: blob([[0, 'rgba(0,0,0,.62)'], [.45, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, depthTest: false, toneMapped: false }));
-  shadow.renderOrder = -1; scene.add(shadow);
+    map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
+  scene.add(shadow);
 
-  const stars = new THREE.Group(); root.add(stars); stars.position.y = .47;
-  const starMat = new THREE.MeshBasicMaterial({ color: '#ffd23f', toneMapped: false });
-  for (let i = 0; i < 3; i++) add(stars, new THREE.OctahedronGeometry(.036), starMat, Math.cos(i * 2.094) * .33, 0, Math.sin(i * 2.094) * .33);
+  // Dizzy: little Claude sparks circle overhead.
+  const stars = new THREE.Group(); root.add(stars); stars.position.y = .44;
+  const starMat = new THREE.MeshBasicMaterial({ color: '#f7d9c8', toneMapped: false }), ray = new THREE.BoxGeometry(.016, .13, .016);
+  const sparks = [0, 1, 2].map((i) => {
+    const s = new THREE.Group(); stars.add(s); s.position.set(Math.cos(i * 2.094) * .4, 0, Math.sin(i * 2.094) * .4);
+    for (let k = 0; k < 4; k++) add(s, ray, starMat).rotation.z = k * Math.PI / 4;
+    return s;
+  });
 
-  return { root, swing, body, face, eyes, smile, oh, onFace, antenna, bulb, bulbGlow, arms, feet, jet, shadow, stars };
+  return { root, swing, body, eyes, arms, legs, shadow, stars, sparks, FRONT, U };
 })();
 
 /* ───────── Hands: landmarks in, steady points and gestures out ───────── */
@@ -493,16 +477,16 @@ function mark(move) {
 }
 function go(state) { act.state = state; act.t = 0; }
 
-const homeDepth = () => focal * BODY / (Math.min(W, H) * (playing ? .125 : .235));
+const homeDepth = () => focal * BODY / (Math.min(W, H) * (playing ? .125 : W > H ? .19 : .22));
 function homePoint(to, dt = 0) {
   const d = homeDepth();
-  if (!playing) return W > H ? toWorld(W * .73, H * .54, d, to) : toWorld(W * .5, H * .33, d, to);
+  if (!playing) return W > H ? toWorld(W * .72, H * .5, d, to) : toWorld(W * .5, H * .33, d, to);
   // Drifts around slowly, and nearly stops when a hand shows up so he is easy to reach.
   act.wander += dt * (hand.here || touch.down ? .1 : 1);
   const t = act.wander;
   return toWorld(W * (.5 + .2 * Math.sin(t * .43) + .07 * Math.sin(t * 1.07)), H * (.42 + .09 * Math.sin(t * .61 + 1)), d * (1 + .12 * Math.sin(t * .37)), to);
 }
-const seatPoint = (to) => { toWorld(hand.palm.x, hand.palm.y, hand.depth - .2, to); to.y += .31; return to; };
+const seatPoint = (to) => { toWorld(hand.palm.x, hand.palm.y, hand.depth - .2, to); to.y += .27; return to; };
 const gripPoint = (to) => touch.down && touch.onBolt
   ? toWorld(touch.x, touch.y, act.touchDepth, to)
   : toWorld(hand.pinch.x, hand.pinch.y, hand.depth - .1, to);
@@ -511,7 +495,7 @@ function grab() {
   act.grabbed = true;
   go('held');
   gripPoint(grip);
-  // Start from where his antenna is now and close the gap smoothly.
+  // Start from where the top of his head is now and close the gap smoothly.
   offset.copy(UP).applyQuaternion(bolt.swing.quaternion).multiplyScalar(TIP).add(pos).sub(grip);
   vel.set(0, 0, 0);
   act.squashV += 3;
@@ -595,7 +579,7 @@ function move(dt) {
       break;
     }
     case 'held': {
-      // He hangs from his antenna: a weight on a rod, in small steps so it stays stable.
+      // He hangs from the top of his head: a weight on a rod, in small steps so it stays stable.
       offset.multiplyScalar(Math.exp(-14 * dt));
       const from = tmp.copy(grip).clone();
       gripPoint(grip).add(offset);
@@ -614,7 +598,7 @@ function move(dt) {
       vel.y -= 24 * dt;
       pos.addScaledVector(vel, dt);
       act.tilt += act.tiltV * dt;
-      const d = -pos.z, floor = -(H / 2 - 104) * d / focal + BODY + .07, wall = Math.max(.1, (W / 2) * d / focal - BODY - .1);
+      const d = -pos.z, floor = -(H / 2 - 104) * d / focal + BODY + .07, wall = Math.max(.1, (W / 2) * d / focal - .62);
       if (Math.abs(pos.x) > wall) { pos.x = Math.sign(pos.x) * wall; if (vel.x * pos.x > 0) { sound.bounce(clamp(Math.abs(vel.x) / 9, .1, 1)); vel.x *= -.55; act.tiltV *= -.6; } }
       if (pos.y < floor) {
         pos.y = floor;
@@ -656,11 +640,11 @@ function animate(dt) {
   const giggling = spinning || look.perk > .35;
   look.perk = Math.max(0, look.perk - dt * .8);
 
-  // Squash, stretch and antenna are springs, kicked by whatever happens.
+  // Squash, stretch and wobble are springs, kicked by whatever happens.
   act.squashV += (-260 * act.squash - 15 * act.squashV) * dt; act.squash = clamp(act.squash + act.squashV * dt, -.32, .32);
   act.antV += (-190 * act.ant - 6 * act.antV - clamp(vel.x, -6, 6) * (held ? 0 : 14)) * dt; act.ant = clamp(act.ant + act.antV * dt, -.8, .8);
   if (held) act.ant *= Math.exp(-20 * dt);
-  bolt.antenna.rotation.z = act.ant;
+  bolt.body.rotation.z = act.ant * .3;
   const jiggle = spinning ? Math.sin(clockT * 42) * .025 * (1 - act.spin) : 0;
   const y = 1 + act.squash + jiggle;
   bolt.body.scale.set(1 - (y - 1) * .55, y, 1 - (y - 1) * .55);
@@ -688,45 +672,42 @@ function animate(dt) {
   look.wave = Math.max(0, (look.wave || 0) - dt * .7);
 
   const surprised = held || falling, shut = Math.sin(look.blink * Math.PI);
+  const U = bolt.U;
   for (const e of bolt.eyes) {
-    bolt.onFace(e.g, e.side * .098 + look.x * .026, .03 + look.y * .024);
+    e.g.position.set(e.side * 3.5 * U + look.x * .035, U + look.y * .03, bolt.FRONT + .004);
     e.open.visible = !giggling && !dizzy; e.happy.visible = giggling && !dizzy; e.dizzy.visible = dizzy;
-    e.open.scale.set(surprised ? 1.2 : 1, (surprised ? 1.18 : 1) * (1 - .9 * shut), .25);
-    e.dizzy.rotation.z = clockT * 11 * e.side;
-    e.halo.material.opacity = .5 * (1 - .7 * shut);
+    e.open.scale.set(surprised ? 1.25 : 1, (surprised ? 1.2 : 1) * (1 - .88 * shut), 1);
   }
-  bolt.onFace(bolt.smile, look.x * .02, -.052 + look.y * .016); bolt.onFace(bolt.oh, look.x * .02, -.07 + look.y * .016);
-  bolt.smile.rotateZ(Math.PI * 1.1); // the arc is .8 of a half turn; this centres it as a smile
-  bolt.smile.scale.setScalar(giggling ? 1.35 : 1);
-  bolt.smile.visible = !surprised && !dizzy; bolt.oh.visible = surprised || dizzy;
 
   act.sit = lerp(act.sit, s === 'sit' ? 1 : 0, ease(14, dt));
-  for (const { side, f } of bolt.feet) {
-    const kick = held || falling ? Math.sin(clockT * 17 + side * 1.6) * .45 : s === 'sit' ? Math.sin(clockT * 3.2 + side * 1.57) * .14 : 0;
-    f.position.set(side * lerp(.135, .16, act.sit), lerp(-.375, -.245, act.sit), lerp(.03, .345, act.sit) + kick * .1);
-    f.rotation.x = lerp(.15, -1.25, act.sit) + kick;
+  for (const { x, i, f } of bolt.legs) {
+    let kick = playing ? Math.sin(clockT * 4.2 + i * 1.5) * .16 : Math.sin(clockT * 2.4 + i * 1.5) * .1; // paddles gently in the air
+    if (held || falling) kick = Math.sin(clockT * 19 + i * 1.9) * .75;
+    else if (dizzy) kick = 0;
+    else if (s === 'sit') kick = Math.max(0, Math.sin(clockT * 3.2 + i * 1.57)) * .3;
+    f.position.set(x, lerp(-4, -3.2, act.sit) * U, lerp(0, 3.4, act.sit) * U);
+    f.rotation.x = -1.45 * act.sit - kick;
   }
   for (const { side, p } of bolt.arms) {
-    let a = .35 + Math.sin(clockT * 2.1 + side) * .07;
-    if (held || falling) a = 1.7 + Math.sin(clockT * 19 + side) * .6;
-    else if (giggling) a = 2.3 + Math.sin(clockT * 24) * .25;
-    else if (look.wave > 0 && side === 1) a = 2.5 + Math.sin(clockT * 13) * .4;
-    else if (s === 'sit') a = .2;
+    let a = Math.sin(clockT * 2.1 + side) * .1;
+    if (held || falling) a = .55 + Math.sin(clockT * 19 + side) * .5;
+    else if (giggling) a = .6 + Math.sin(clockT * 24) * .3;
+    else if (look.wave > 0 && side === 1) a = .7 + Math.sin(clockT * 13) * .45;
+    else if (s === 'sit') a -= .12;
     p.rotation.z = lerp(p.rotation.z, side * a, ease(16, dt));
   }
-  const jet = playing && (s === 'float' || s === 'fly') ? .32 + .08 * Math.sin(clockT * 13) : 0;
-  bolt.jet.material.opacity = lerp(bolt.jet.material.opacity, jet, ease(9, dt)); bolt.jet.visible = bolt.jet.material.opacity > .01;
-  bolt.bulbGlow.material.opacity = .45 + .2 * Math.sin(clockT * 2.6);
   bolt.stars.visible = dizzy; bolt.stars.rotation.y = clockT * 5;
+  for (const spark of bolt.sparks) spark.rotation.y = -clockT * 5; // keep facing the camera
 
   // A soft shadow is what makes him look like he's really on your hand.
   const sh = bolt.shadow;
   let dark = 0;
-  if (s === 'sit') { sh.position.set(pos.x, pos.y - .36, pos.z); sh.scale.set(.95, .34, 1); dark = act.sit * .85; }
+  if (s === 'sit') { sh.position.set(pos.x, pos.y - .27, pos.z); sh.scale.set(1.25, .36, 1); dark = act.sit * .85; }
   else if (falling || dizzy) {
     const floor = -(H / 2 - 104) * -pos.z / focal, high = pos.y - floor - BODY;
-    sh.position.set(pos.x, floor, pos.z); sh.scale.set(.95, .22, 1); dark = clamp(1 - high / 2.5, 0, 1) * .8;
-  } else if (!playing) { sh.position.set(goal.x, goal.y - .66, pos.z); sh.scale.set(.62, .1, 1); dark = .55; }
+    sh.position.set(pos.x, floor, pos.z); sh.scale.set(1.2, .22, 1); dark = clamp(1 - high / 2.5, 0, 1) * .8;
+  } else if (!playing) { sh.position.set(goal.x, goal.y - .62, pos.z); sh.scale.set(.85, .1, 1); dark = .55; }
+  sh.position.z -= .5; // see-through things draw last, so it has to sit behind the body, not under it
   sh.material.opacity = clamp(dark, 0, 1); sh.visible = dark > .01;
 }
 
@@ -897,10 +878,10 @@ function messages(now) {
   for (const k in lit) if (lit[k].on !== (k === g)) lit[k].classList.toggle('now', lit[k].on = k === g);
   if (toastTimer) return;
   let text = '';
-  if (!stream) text = 'Tap him, or drag him about';
-  else if (tracker.failed) text = "Hand tracking didn't load. You can still tap and drag him.";
+  if (!stream) text = 'Tap Claude, or drag to lift';
+  else if (tracker.failed) text = "Hand tracking didn't load. You can still tap and drag Claude.";
   else if (!tracker.ready) text = 'Learning to see hands…';
-  else if (now - Math.max(hand.seen, 0) > 4000) text = 'Show him your hand';
+  else if (now - Math.max(hand.seen, 0) > 4000) text = 'Show Claude your hand';
   if ($('status').textContent !== text) $('status').textContent = text;
 }
 
@@ -936,7 +917,7 @@ function debug() {
   const g = $('debug').getContext('2d'), h = hand;
   $('debug').hidden = false;
   g.clearRect(0, 0, W, H);
-  g.font = '13px monospace'; g.fillStyle = '#000b'; g.fillRect(8, 90, 214, 74); g.fillStyle = LED;
+  g.font = '13px monospace'; g.fillStyle = '#000b'; g.fillRect(8, 90, 214, 74); g.fillStyle = '#ffb59a';
   [`draw ${pace.fps.toFixed(0)} fps  x${pixelRatio.toFixed(2)}`, `hands ${pace.hands.toFixed(0)}/s ${tracker.ms.toFixed(0)}ms`, tracker.mode || 'loading', `${h.gesture} > ${act.state} ${h.depth.toFixed(1)}`].forEach((t, i) => g.fillText(t, 16, 108 + i * 16));
   if (!h.here) return;
   if (h.raw) {

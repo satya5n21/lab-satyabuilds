@@ -1,6 +1,6 @@
 # Pocket Bolt
 
-A tiny robot that lives in your phone's camera. Everything is in `site/index.html` (no build step).
+A tiny Claude that lives in your phone's camera: the terracotta pixel mascot, rebuilt in 3D on its original grid. Everything is in `site/index.html` (no build step).
 Three.js, MediaPipe and its hand model load from CDNs, so it needs a network connection.
 
 | Command (from the repository root) | What it does |
@@ -11,7 +11,7 @@ Three.js, MediaPipe and its hand model load from CDNs, so it needs a network con
 ## Playing
 
 - **Open palm**: he flies over and sits on it.
-- **Pinch** near him: lifts him by the antenna. Let go and he drops, bounces and gets dizzy.
+- **Pinch** near him: lifts him by the top of his head. Let go and he drops, bounces and gets dizzy.
 - **Poke** with one finger: he giggles and spins.
 - Tapping pokes him and dragging lifts him, with or without a camera.
 
