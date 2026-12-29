@@ -22,6 +22,8 @@
         "dev:pelagic": "vite apps/pelagic/site --host 127.0.0.1 --port 5177",
         "dev:starship-success": "vite apps/starship-success/site --host 127.0.0.1 --port 5178",
         "dev:wings-of-titan": "vite apps/wings-of-titan/site --host 127.0.0.1 --port 5197",
+        "dev:pocket-bolt": "vite apps/pocket-bolt/site --host 127.0.0.1 --port 5198",
+        "phone:pocket-bolt": "vite --config apps/pocket-bolt/vite.phone.config.mjs",
         "dev:production-panic": "npm run dev --workspace=production-panic",
         "dev:packet-panic": "npm run dev --workspace=packet-panic",
         "dev:black-hole-playground": "npm run dev --workspace=black-hole-playground",

@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Pocket Bolt</title>
+<meta name="description" content="A tiny robot that lives in your phone's camera. Hold out your palm and he lands on it." />
+<meta name="theme-color" content="#ffc02e" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 7V3' stroke='%23222' stroke-width='2'/%3E%3Ccircle cx='16' cy='3' r='2' fill='%2314cdbd'/%3E%3Ccircle cx='16' cy='19' r='12' fill='%23fff' stroke='%23222' stroke-width='1.5'/%3E%3Crect x='7' y='13' width='18' height='12' rx='6' fill='%23111'/%3E%3Cpath d='M13 17v4M19 17v4' stroke='%2329f3df' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js" crossorigin />
+<style>
+  :root {
+    --box: #ffc02e; --ink: #17140c; --led: #29f3df;
+    --pad: 16px;
+    --t: env(safe-area-inset-top, 0px); --b: env(safe-area-inset-bottom, 0px);
+    --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--box); }
+  body {
+    font: 500 16px/1.4 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, Roboto, sans-serif;
+    color: var(--ink); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  #cam, #stage, #debug { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #cam { object-fit: cover; background: #1b1c1c; opacity: 0; }
+  #cam.on { opacity: 1; }
+  #cam.mirror { transform: scaleX(-1); }
+  #stage { touch-action: none; }
+  #debug { pointer-events: none; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid var(--led); outline-offset: 3px; }
+
+  /* Start screen */
+  #start {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: calc(24px + var(--t)) calc(24px + var(--r)) calc(28px + var(--b)) calc(24px + var(--l));
+  }
+  h1 { font-size: clamp(56px, 19vw, 104px); line-height: .86; font-weight: 900; letter-spacing: -.055em; }
+  #start p { max-width: 30ch; margin: 18px 0 22px; font-size: 17px; }
+  #problem { font-weight: 700; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .actions button { pointer-events: auto; min-height: 56px; padding: 0 26px; border-radius: 28px; font-weight: 700; font-size: 17px; }
+  #go { background: var(--ink); color: #fff; }
+  #go:disabled { opacity: .55; }
+  #nocam { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
+  #start small { margin-top: 14px; font-size: 14px; }
+  @media (orientation: landscape) {
+    #start { justify-content: center; padding-left: calc(6vw + var(--l)); }
+    h1 { font-size: clamp(52px, 11vw, 150px); }
+  }
+  @media (max-height: 420px) { #start p { margin: 10px 0 12px; } h1 { font-size: 60px; } #start small { margin-top: 8px; } }
+
+  /* While playing */
+  #tools { position: fixed; top: calc(var(--pad) + var(--t)); right: calc(var(--pad) + var(--r)); display: flex; gap: 10px; }
+  #tools button { width: 50px; height: 50px; border-radius: 50%; background: rgba(16, 17, 17, .62); color: #fff; display: grid; place-items: center; }
+  #tools svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #flip[aria-busy="true"] svg { animation: turn .7s linear infinite; }
+  @keyframes turn { to { transform: rotate(-180deg); } }
+  #status {
+    position: fixed; top: calc(var(--pad) + var(--t)); left: calc(var(--pad) + var(--l)); max-width: calc(100vw - 170px);
+    min-height: 50px; display: flex; align-items: center; padding: 8px 18px; border-radius: 25px;
+    background: rgba(16, 17, 17, .62); color: #fff; font-size: 15px; line-height: 1.25;
+  }
+  #status:empty { display: none; }
+  #moves {
+    position: fixed; left: 50%; bottom: calc(var(--pad) + var(--b)); translate: -50% 0; width: min(440px, calc(100vw - 24px));
+    display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; padding: 0; overflow: hidden;
+    border-radius: 20px; background: rgba(16, 17, 17, .62); color: #fff; transition: opacity .5s, translate .5s;
+  }
+  #moves.gone { opacity: 0; translate: -50% 30px; pointer-events: none; }
+  #moves li { padding: 11px 6px 12px; text-align: center; font-size: 13px; line-height: 1.3; transition: background .15s, color .15s; }
+  #moves b { display: block; font-size: 16px; }
+  #moves li.done b::after { content: " ✓"; color: var(--led); }
+  #moves li.now { background: var(--led); color: var(--ink); }
+  #moves li.now b::after { color: inherit; }
+  @media (prefers-reduced-motion: reduce) { #flip svg { animation: none !important; } #moves { transition: none; } }
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="stage" aria-label="Bolt, a tiny round robot"></canvas>
+<canvas id="debug" hidden></canvas>
+
+<main id="start">
+  <h1>Pocket<br>Bolt</h1>
+  <p id="pitch">A tiny robot for your camera. Hold out your palm and he lands on it.</p>
+  <p id="problem" role="alert" hidden></p>
+  <div class="actions">
+    <button id="go" disabled>Start camera</button>
+    <button id="nocam" hidden>Play without it</button>
+  </div>
+  <small>The picture never leaves your device.</small>
+</main>
+
+<div id="play" hidden>
+  <div id="status" role="status"></div>
+  <div id="tools">
+    <button id="mute" aria-label="Sound" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path id="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path id="nowaves" d="m16 9.5 5 5m0-5-5 5" hidden/></svg>
+    </button>
+    <button id="flip" aria-label="Switch camera">
+      <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 13a8 8 0 0 0 14.3 4L20 15M4 4.5V9h4.5M20 19.5V15h-4.5"/></svg>
+    </button>
+  </div>
+  <ul id="moves">
+    <li data-move="palm"><b>Open palm</b>he lands</li>
+    <li data-move="pinch"><b>Pinch</b>lift, let go</li>
+    <li data-move="poke"><b>Poke</b>he giggles</li>
+  </ul>
+</div>
+
+<!-- Hand tracking. Runs in a worker so a slow detection never holds up a drawn frame.
+     If workers can't do it, the same code is loaded into the page instead. -->
+<script type="text/plain" id="tracker-src">
+async function createTracker({ lib, model, cpu }) {
+  const { FilesetResolver, HandLandmarker } = await import(lib + '/vision_bundle.mjs');
+  const files = await FilesetResolver.forVisionTasks(lib + '/wasm');
+  let clock = 0;
+  const build = async (delegate) => {
+    const lm = await HandLandmarker.createFromOptions(files, {
+      baseOptions: { modelAssetPath: model, delegate },
+      runningMode: 'VIDEO',
+      numHands: 1, // one hand holds the phone; looking for a second costs a full search every frame
+      minHandDetectionConfidence: 0.55, minHandPresenceConfidence: 0.55, minTrackingConfidence: 0.5,
+    });
+    // A dry run compiles the shaders now, and shows whether this delegate works at all.
+    const blank = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(256, 256) : Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+    blank.getContext('2d').fillRect(0, 0, 256, 256);
+    lm.detectForVideo(blank, ++clock);
+    return lm;
+  };
+  let delegate = cpu ? 'CPU' : 'GPU', lm;
+  try { lm = await build(delegate); } catch (e) {
+    if (cpu) throw e;
+    delegate = 'CPU'; lm = await build(delegate);
+  }
+  return {
+    delegate,
+    detect(image, now) {
+      clock = Math.max(clock + 1, Math.round(now));
+      const r = lm.detectForVideo(image, clock);
+      if (!r.landmarks.length) return null;
+      const out = new Float32Array(126); // 21 picture points, then the same 21 in metres
+      r.landmarks[0].forEach((p, i) => out.set([p.x, p.y, p.z], i * 3));
+      r.worldLandmarks[0].forEach((p, i) => out.set([p.x, p.y, p.z], 63 + i * 3));
+      return out;
+    },
+  };
+}
+if (typeof importScripts === 'function') {
+  let tracker, tiny, lastLight = -1e9;
+  // Average colour of the room, so the robot can be lit to match.
+  const roomLight = (image, now) => {
+    if (now - lastLight < 700) return null;
+    lastLight = now;
+    tiny ||= new OffscreenCanvas(8, 8).getContext('2d', { willReadFrequently: true });
+    tiny.drawImage(image, 0, 0, 8, 8);
+    const d = tiny.getImageData(0, 0, 8, 8).data, sum = [0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) sum[c] += d[i + c];
+    return sum.map((v) => v / 64 / 255);
+  };
+  onmessage = async ({ data }) => {
+    if (data.init) {
+      try { tracker = await createTracker(data.init); postMessage({ ready: tracker.delegate }); }
+      catch (e) { postMessage({ failed: String(e && e.message || e) }); }
+      return;
+    }
+    const { image, now, epoch } = data, t = performance.now();
+    let hand = null, light = null, error;
+    try { light = roomLight(image, now); hand = tracker.detect(image, now); } catch (e) { error = String(e && e.message || e); }
+    image.close();
+    postMessage({ hand, light, epoch, error, ms: performance.now() - t }, hand ? [hand.buffer] : []);
+  };
+}
+</script>
+
+<script type="module">
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js';
+// Keep MediaPipe on 0.10.x: from 1.0 it reports usage metrics to Google, which needs visitors' consent.
+const MP_LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35';
+const MP_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+const $ = (id) => document.getElementById(id);
+const DEBUG = location.hash.includes('debug');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (rate, dt) => 1 - Math.exp(-rate * dt); // same smoothing at any frame rate
+const rand = (a, b) => a + Math.random() * (b - a);
+
+let THREE;
+try { THREE = await import(/* @vite-ignore */ THREE_URL); } catch {
+  $('problem').textContent = "Bolt couldn't load. Check your connection, then reload the page.";
+  $('problem').hidden = false; $('pitch').hidden = true;
+  throw new Error('three.js did not load');
+}
+const V3 = THREE.Vector3;
+
+/* ───────── Sound: all synthesised ───────── */
+const sound = (() => {
+  let ctx, out, on = true;
+  const play = (fn) => { if (on && ctx?.state === 'running') fn(ctx.currentTime + 0.01); };
+  const tone = (t, from, to, len, level, type = 'sine') => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(from, t);
+    o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(level, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.03);
+  };
+  return {
+    unlock() {
+      try {
+        if (!ctx) {
+          ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const limit = ctx.createDynamicsCompressor();
+          out = ctx.createGain(); out.gain.value = 0.5;
+          out.connect(limit).connect(ctx.destination);
+        }
+        ctx.resume();
+      } catch { /* silent robot */ }
+    },
+    toggle() { on = !on; return on; },
+    sleep(yes) { if (ctx) yes ? ctx.suspend() : ctx.resume(); },
+    hello: () => play((t) => { tone(t, 700, 1050, .1, .2); tone(t + .11, 1050, 1500, .14, .2); }),
+    idle: () => play((t) => { const f = rand(850, 1250); tone(t, f, f * rand(.8, 1.3), .08, .07); if (Math.random() < .5) tone(t + .1, f * 1.2, f * 1.5, .07, .06); }),
+    fly: () => play((t) => { tone(t, 320, 980, .42, .13, 'triangle'); tone(t, 324, 1010, .42, .08); }),
+    land: () => play((t) => { tone(t, 300, 120, .14, .4); tone(t + .1, 880, 1320, .12, .16); }),
+    grab: () => play((t) => { tone(t, 480, 1250, .13, .26, 'triangle'); }),
+    drop: () => play((t) => { tone(t, 1300, 330, .5, .17); }),
+    bounce: (v) => play((t) => { tone(t, 150 + 130 * v, 75, .16, .2 + .4 * v); tone(t, 420 + 240 * v, 210, .1, .15 * v, 'triangle'); }),
+    dizzy: () => play((t) => { for (let i = 0; i < 5; i++) tone(t + i * .11, i % 2 ? 560 : 700, i % 2 ? 640 : 590, .1, .09, 'triangle'); }),
+    giggle: () => play((t) => {
+      for (let i = 0; i < 6; i++) {
+        const f = 980 - Math.abs(i - 2) * 60 + rand(-25, 25), at = t + i * .105;
+        tone(at, f, f * 1.38, .055, .2, 'triangle'); tone(at + .045, f * 1.3, f * .9, .05, .13);
+      }
+    }),
+  };
+})();
+
+/* ───────── Scene. One unit is 8 cm; the camera sits at the origin looking down -z ───────── */
+const canvas = $('stage'), video = $('cam');
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 40);
+const LONG_SIDE_FOV = 66; // typical phone main camera, along the long side of the picture
+const BODY = 0.36, TIP = 0.55; // body radius; centre to antenna tip
+let W = 1, H = 1, focal = 1, pixelRatio = Math.min(devicePixelRatio || 1, 2);
+
+function layout() {
+  W = innerWidth; H = innerHeight;
+  // Match the part of the camera picture you can see after it is cropped to fill the screen.
+  const vw = video.videoWidth || Math.max(W, 1), vh = video.videoHeight || Math.max(H, 1);
+  focal = Math.max(vw, vh) / 2 / Math.tan(LONG_SIDE_FOV * Math.PI / 360) * Math.max(W / vw, H / vh);
+  camera.fov = 2 * Math.atan(H / 2 / focal) * 180 / Math.PI;
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pixelRatio);
+  renderer.setSize(W, H, false);
+  if (DEBUG) { $('debug').width = W; $('debug').height = H; }
+}
+addEventListener('resize', layout);
+video.addEventListener('resize', layout); // fires when the phone turns or the camera changes
+const toWorld = (x, y, depth, to = new V3()) => to.set((x - W / 2) * depth / focal, (H / 2 - y) * depth / focal, -depth);
+const toScreen = (p) => ({ x: W / 2 + p.x * focal / -p.z, y: H / 2 - p.y * focal / -p.z, r: BODY * focal / -p.z });
+
+// A little studio for reflections: grey room, two soft lamps.
+{
+  const room = new THREE.Scene();
+  const box = (color, power, s, p) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(...s), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
+    m.position.set(...p); room.add(m);
+  };
+  box('#8d9196', .55, [12, 12, 12], [0, 0, 0]);
+  box('#ffffff', 9, [4, .2, 3], [-2, 5, 2]);
+  box('#ffffff', 4, [.2, 5, 1.6], [5, 1, 3]);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(room, .04).texture;
+  pmrem.dispose();
+}
+const sky = new THREE.HemisphereLight('#ffffff', '#9a958c', .9);
+const sun = new THREE.DirectionalLight('#ffffff', 1.5);
+sun.position.set(-2, 4, 3);
+scene.add(sky, sun);
+const room = { target: [.6, .6, .6], now: [.6, .6, .6] };
+function lightRoom(dt) {
+  const k = ease(2, dt);
+  room.now = room.now.map((v, i) => lerp(v, room.target[i], k));
+  const lum = (room.now[0] + room.now[1] + room.now[2]) / 3 + .001, power = lerp(.5, 1.2, clamp(lum * 1.5, 0, 1));
+  const tint = room.now.map((v) => lerp(1, clamp(v / lum, .6, 1.4), .45));
+  sky.color.setRGB(...tint); sun.color.setRGB(...tint);
+  sky.intensity = .9 * power; sun.intensity = 1.5 * power; scene.environmentIntensity = .75 * power;
+}
+
+/* ───────── Bolt, from basic shapes ───────── */
+const LED = '#29f3df';
+const bolt = (() => {
+  const mat = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const white = mat('#fbfaf6', .38), grey = mat('#b9bdc0', .45, .3), dark = mat('#2b2e31', .5), glass = mat('#050607', .16);
+  const led = new THREE.MeshBasicMaterial({ color: LED, toneMapped: false });
+  const add = (to, geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); to.add(o); return o; };
+  const blob = (stops) => {
+    const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d');
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    stops.forEach(([at, col]) => r.addColorStop(at, col));
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  };
+  const glowMap = blob([[0, 'rgba(41,243,223,.9)'], [.3, 'rgba(41,243,223,.32)'], [1, 'rgba(41,243,223,0)']]);
+  const glow = (to, size, opacity, x, y, z) => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity, toneMapped: false }));
+    s.scale.setScalar(size); s.position.set(x, y, z); to.add(s); return s;
+  };
+
+  const root = new THREE.Group(), swing = new THREE.Group(), body = new THREE.Group();
+  scene.add(root); root.add(swing); swing.add(body);
+  const ball = new THREE.SphereGeometry(1, 40, 28);
+  add(body, ball, white).scale.setScalar(BODY);
+  // The face is a disc, squared off a little and wrapped onto the ball, with a wider grey one as its rim.
+  const wrap = (x, y, lift) => Math.sqrt((BODY + lift) ** 2 - x * x - y * y);
+  const visor = (w, h, lift, bulge) => {
+    const g = new THREE.RingGeometry(0, 1, 56, 10), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y), a = Math.atan2(y, x);
+      const k = r / (Math.abs(Math.cos(a)) ** 2.7 + Math.abs(Math.sin(a)) ** 2.7) ** (1 / 2.7);
+      const px = Math.cos(a) * k * w, py = Math.sin(a) * k * h;
+      p.setXYZ(i, px, py, wrap(px, py, lift) + bulge * (1 - r * r));
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  add(body, visor(.268, .205, .003, 0), grey);
+  add(body, visor(.248, .185, .006, .012), glass);
+
+  const face = new THREE.Group(); body.add(face);
+  const Z = new V3(0, 0, 1);
+  const onFace = (o, x, y, lift = .003) => { // lay a shape flat against the curved screen
+    const z = wrap(x, y, .016), n = new V3(x, y, z).normalize();
+    o.position.set(x, y, z).addScaledVector(n, lift);
+    o.quaternion.setFromUnitVectors(Z, n);
+  };
+  const eyes = [-1, 1].map((side) => {
+    const g = new THREE.Group(); face.add(g);
+    const open = add(g, new THREE.CapsuleGeometry(.031, .046, 6, 16), led); open.scale.z = .25;
+    const happy = add(g, new THREE.TorusGeometry(.036, .0115, 8, 18, Math.PI), led, 0, -.012); happy.scale.z = .5;
+    const dizzy = add(g, new THREE.TorusGeometry(.034, .009, 8, 20), led); dizzy.scale.z = .5;
+    const dot = add(dizzy, new THREE.SphereGeometry(.011, 10, 8), led, .012);
+    const halo = glow(g, .22, .5, 0, 0, .012);
+    return { side, g, open, happy, dizzy, dot, halo };
+  });
+  const smile = add(face, new THREE.TorusGeometry(.034, .0075, 8, 16, Math.PI * .8), led);
+  const oh = add(face, new THREE.TorusGeometry(.019, .0075, 8, 16), led);
+
+  add(body, new THREE.CylinderGeometry(.05, .062, .035, 20), grey, 0, .352, 0);
+  const antenna = new THREE.Group(); antenna.position.y = .36; body.add(antenna);
+  add(antenna, new THREE.CylinderGeometry(.0085, .012, .16, 8), dark, 0, .08, 0);
+  const bulb = add(antenna, new THREE.SphereGeometry(.036, 18, 14), led, 0, TIP - .36, 0);
+  const bulbGlow = glow(antenna, .3, .55, 0, TIP - .36, 0);
+
+  const arms = [-1, 1].map((side) => {
+    const p = new THREE.Group(); p.position.set(side * .345, -.03, .03); body.add(p);
+    add(p, new THREE.SphereGeometry(.045, 14, 10), grey);
+    add(p, new THREE.CapsuleGeometry(.038, .07, 5, 12), white, side * .02, -.085, 0);
+    return { side, p };
+  });
+  const feet = [-1, 1].map((side) => {
+    const f = new THREE.Group(); body.add(f);
+    const m = add(f, new THREE.SphereGeometry(.085, 18, 12), dark); m.scale.set(.95, .6, 1.25);
+    return { side, f };
+  });
+  const jet = glow(root, .5, .4, 0, -.47, 0); jet.scale.set(.44, .26, 1);
+
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+    map: blob([[0, 'rgba(0,0,0,.62)'], [.45, 'rgba(0,0,0,.3)'], [1, 'rgba(0,0,0,0)']]), transparent: true, depthWrite: false, depthTest: false, toneMapped: false }));
+  shadow.renderOrder = -1; scene.add(shadow);
+
+  const stars = new THREE.Group(); root.add(stars); stars.position.y = .47;
+  const starMat = new THREE.MeshBasicMaterial({ color: '#ffd23f', toneMapped: false });
+  for (let i = 0; i < 3; i++) add(stars, new THREE.OctahedronGeometry(.036), starMat, Math.cos(i * 2.094) * .33, 0, Math.sin(i * 2.094) * .33);
+
+  return { root, swing, body, face, eyes, smile, oh, onFace, antenna, bulb, bulbGlow, arms, feet, jet, shadow, stars };
+})();
+
+/* ───────── Hands: landmarks in, steady points and gestures out ───────── */
+/** One Euro filter: smooths hard while a hand is still, barely at all while it moves fast. */
+class OneEuro {
+  constructor(minCutoff, beta) { this.min = minCutoff; this.beta = beta; this.reset(); }
+  reset() { this.x = null; this.dx = 0; }
+  push(v, dt) {
+    if (this.x === null) return (this.x = v);
+    const a = (cut) => { const r = 2 * Math.PI * cut * dt; return r / (r + 1); };
+    this.dx += ((v - this.x) / dt - this.dx) * a(1);
+    return (this.x += (v - this.x) * a(this.min + this.beta * Math.abs(this.dx)));
+  }
+}
+const point = () => ({ fx: new OneEuro(1.3, 16), fy: new OneEuro(1.3, 16), x: 0, y: 0, tx: 0, ty: 0 });
+const hand = {
+  here: false, seen: -1e9, last: 0, gesture: 'none', want: 'none', wantSince: 0, pinched: false,
+  palm: point(), pinch: point(), tip: point(), depth: 4, tDepth: 4, fDepth: new OneEuro(.7, 1.5), raw: null,
+};
+const HOLD = { pinch: 40, palm: 110, point: 80, none: 150 }; // ms a gesture must last before we believe it
+
+function readGesture(w) {
+  const d = (a, b) => Math.hypot(w[a * 3] - w[b * 3], w[a * 3 + 1] - w[b * 3 + 1], w[a * 3 + 2] - w[b * 3 + 2]);
+  const size = d(0, 9) || 1e-6;
+  const straight = (m) => { // knuckle m, then two joints, then the tip
+    const p = m + 1, t = m + 3;
+    let dot = 0;
+    for (let c = 0; c < 3; c++) dot += (w[p * 3 + c] - w[m * 3 + c]) * (w[t * 3 + c] - w[p * 3 + c]);
+    return dot / (d(p, m) * d(t, p) + 1e-9) > .55 && d(t, 0) > d(p, 0) * 1.05;
+  };
+  const gap = d(4, 8) / size;
+  // Different limits for closing and opening, so he isn't dropped by a wobble. In a fist the
+  // fingertip sits by its own knuckle, which is how we tell it from a pinch.
+  hand.pinched = hand.pinched ? gap < .52 : gap < .32 && d(8, 5) / size > .42;
+  if (hand.pinched) return 'pinch';
+  const index = straight(5), rest = [9, 13, 17].filter(straight).length;
+  if (index && rest === 3) return 'palm';
+  if (index && rest <= 1 && !straight(9)) return 'point';
+  return 'none';
+}
+
+let mirrored = false;
+function onHand(data, now) {
+  hand.raw = data;
+  if (!data) return;
+  const gap = now - hand.last, fresh = !hand.here || gap > 350;
+  const dt = clamp(gap / 1000, .008, .2);
+  hand.last = hand.seen = now;
+  const world = data.subarray(63);
+
+  // Picture coordinates to screen pixels, following the crop and mirroring of the video.
+  const vw = video.videoWidth || W, vh = video.videoHeight || H, s = Math.max(W / vw, H / vh);
+  const sx = (i) => { const x = (data[i * 3] - .5) * vw * s; return W / 2 + (mirrored ? -x : x); };
+  const sy = (i) => H / 2 + (data[i * 3 + 1] - .5) * vh * s;
+
+  // We know the hand's size in metres and in pixels, which gives how far away it is.
+  let mx = 0, my = 0, wx = 0, wy = 0, a = 0, b = 0;
+  for (let i = 0; i < 21; i++) { mx += sx(i) / 21; my += sy(i) / 21; wx += world[i * 3] / 21; wy += world[i * 3 + 1] / 21; }
+  for (let i = 0; i < 21; i++) { a += (sx(i) - mx) ** 2 + (sy(i) - my) ** 2; b += (world[i * 3] - wx) ** 2 + (world[i * 3 + 1] - wy) ** 2; }
+  const depth = clamp(focal / (Math.sqrt(a / (b + 1e-9)) * .08), 2, 10);
+
+  if (fresh) {
+    [hand.palm, hand.pinch, hand.tip].forEach((p) => { p.fx.reset(); p.fy.reset(); });
+    hand.fDepth.reset(); hand.pinched = false; hand.gesture = hand.want = 'none'; hand.wantSince = now;
+  }
+  const aim = (p, x, y) => {
+    p.tx = p.fx.push(x / H, dt) * H; p.ty = p.fy.push(y / H, dt) * H;
+    if (fresh) { p.x = p.tx; p.y = p.ty; }
+  };
+  const mean = (f, ids) => ids.reduce((n, i) => n + f(i), 0) / ids.length;
+  aim(hand.palm, mean(sx, [0, 5, 9, 13, 17]), mean(sy, [0, 5, 9, 13, 17]));
+  aim(hand.pinch, mean(sx, [4, 8]), mean(sy, [4, 8]));
+  aim(hand.tip, sx(8), sy(8));
+  hand.tDepth = Math.exp(hand.fDepth.push(Math.log(depth), dt));
+  if (fresh) { hand.depth = hand.tDepth; if (now - (hand.greeted || -1e9) > 9000) { sound.hello(); look.perk = 1; } }
+  hand.greeted = now;
+  hand.here = true;
+
+  const g = readGesture(world);
+  if (g !== hand.want) { hand.want = g; hand.wantSince = now; }
+  if (g !== hand.gesture && now - hand.wantSince >= HOLD[g]) hand.gesture = g;
+}
+/** Results arrive 15 to 30 times a second; glide between them on every drawn frame. */
+function glideHand(now, dt) {
+  if (hand.here && now - hand.seen > 420) { hand.here = false; hand.gesture = hand.want = 'none'; hand.pinched = false; }
+  const k = ease(45, dt);
+  for (const p of [hand.palm, hand.pinch, hand.tip]) { p.x = lerp(p.x, p.tx, k); p.y = lerp(p.y, p.ty, k); }
+  hand.depth = lerp(hand.depth, hand.tDepth, ease(12, dt));
+}
+
+/* ───────── How Bolt behaves ───────── */
+const pos = new V3(0, 0, -5), vel = new V3(), grip = new V3(), goal = new V3(), offset = new V3(), tmp = new V3();
+const UP = new V3(0, 1, 0);
+const look = { x: 0, y: 0, perk: 0, blink: 0, nextBlink: 2, nextIdle: 5, glanceX: 0, glanceY: 0 };
+const act = { state: 'float', t: 0, spin: 1, spinDir: 1, pokedAt: -1e9, touching: false, sit: 0, lean: 0, tilt: 0, tiltV: 0, squash: 0, squashV: 0, ant: 0, antV: 0, wander: rand(0, 50), grabbed: false };
+const touch = { down: false, x: 0, y: 0, x0: 0, y0: 0, at: 0, onBolt: false };
+let playing = false, clockT = 0;
+
+const done = new Set();
+function mark(move) {
+  if (done.has(move)) return;
+  done.add(move);
+  document.querySelector(`[data-move=${move}]`).classList.add('done');
+  if (done.size === 3) setTimeout(() => $('moves').classList.add('gone'), 2600);
+}
+function go(state) { act.state = state; act.t = 0; }
+
+const homeDepth = () => focal * BODY / (Math.min(W, H) * (playing ? .125 : .235));
+function homePoint(to, dt = 0) {
+  const d = homeDepth();
+  if (!playing) return W > H ? toWorld(W * .73, H * .54, d, to) : toWorld(W * .5, H * .33, d, to);
+  // Drifts around slowly, and nearly stops when a hand shows up so he is easy to reach.
+  act.wander += dt * (hand.here || touch.down ? .1 : 1);
+  const t = act.wander;
+  return toWorld(W * (.5 + .2 * Math.sin(t * .43) + .07 * Math.sin(t * 1.07)), H * (.42 + .09 * Math.sin(t * .61 + 1)), d * (1 + .12 * Math.sin(t * .37)), to);
+}
+const seatPoint = (to) => { toWorld(hand.palm.x, hand.palm.y, hand.depth - .2, to); to.y += .31; return to; };
+const gripPoint = (to) => touch.down && touch.onBolt
+  ? toWorld(touch.x, touch.y, act.touchDepth, to)
+  : toWorld(hand.pinch.x, hand.pinch.y, hand.depth - .1, to);
+
+function grab() {
+  act.grabbed = true;
+  go('held');
+  gripPoint(grip);
+  // Start from where his antenna is now and close the gap smoothly.
+  offset.copy(UP).applyQuaternion(bolt.swing.quaternion).multiplyScalar(TIP).add(pos).sub(grip);
+  vel.set(0, 0, 0);
+  act.squashV += 3;
+  sound.grab(); mark('pinch');
+}
+function drop() {
+  go('fall');
+  vel.clampLength(0, 9);
+  vel.z = 0;
+  act.tilt = Math.atan2(-tmp.copy(UP).applyQuaternion(bolt.swing.quaternion).x, tmp.y);
+  act.tiltV = clamp(-vel.x * 1.6, -9, 9);
+  sound.drop();
+}
+function poke(fromX) {
+  const p = toScreen(pos);
+  act.spin = 0; act.spinDir = fromX < p.x ? 1 : -1;
+  act.squashV -= 5; act.antV += act.spinDir * 14;
+  if (act.state === 'float') { vel.x += act.spinDir * 1.5; vel.y += .7; }
+  sound.giggle(); mark('poke');
+}
+
+function handInput(now) {
+  const p = toScreen(pos), g = hand.gesture, s = act.state;
+  const near = (q, reach) => Math.hypot(q.x - p.x, q.y - p.y) < reach;
+  const byTouch = touch.down && touch.onBolt;
+  if (s === 'held') {
+    if (!byTouch && g !== 'pinch') drop();
+    return;
+  }
+  if (byTouch || !hand.here) { act.touching = false; return; }
+  const airborne = s === 'fall' && act.t < .3; // just let go: don't snatch him straight back
+  if (g === 'pinch' && !airborne && near(hand.pinch, Math.max(p.r * 2.1, 64))) return grab();
+  if (g === 'palm' && s === 'float') { go('fly'); sound.fly(); return; }
+  // A poke counts once, when the fingertip arrives; it has to leave before the next one.
+  if (g === 'point') {
+    if (!act.touching && near(hand.tip, p.r * 1.15 + 8)) {
+      act.touching = true;
+      if (now - act.pokedAt > 700) { act.pokedAt = now; poke(hand.tip.x); }
+    } else if (act.touching && !near(hand.tip, p.r * 1.5 + 12)) act.touching = false;
+  } else if (!near(hand.tip, p.r * 1.5 + 12)) act.touching = false;
+}
+
+const spring = (k, c, dt) => { vel.addScaledVector(tmp.copy(goal).sub(pos), k * dt).multiplyScalar(Math.exp(-c * dt)); pos.addScaledVector(vel, dt); };
+
+function move(dt) {
+  act.t += dt;
+  const palmOut = hand.here && hand.gesture === 'palm';
+  let lean = 0;
+  switch (act.state) {
+    case 'float': {
+      homePoint(goal, dt);
+      goal.y += Math.sin(clockT * 2.1) * .07;
+      spring(15, 5.5, dt);
+      lean = clamp(-vel.x * .22, -.4, .4);
+      break;
+    }
+    case 'fly': {
+      if (!palmOut) { go('float'); break; }
+      seatPoint(goal);
+      const away = Math.hypot(goal.x - pos.x, goal.z - pos.z), left = goal.distanceTo(pos);
+      goal.y += Math.min(.6, away * .4); // come in from above
+      const k = 38 + act.t * 70; // tries harder if the hand keeps moving
+      spring(k, 2 * Math.sqrt(k) * .8, dt);
+      lean = clamp(-vel.x * .13, -.55, .55);
+      if (act.t > .25 && left < .16) {
+        go('sit');
+        offset.copy(pos).sub(seatPoint(tmp));
+        act.squashV -= clamp(2 + Math.abs(vel.y) * 2, 2, 6);
+        vel.set(0, 0, 0);
+        sound.land(); mark('palm'); look.perk = 1;
+      }
+      break;
+    }
+    case 'sit': {
+      if (!palmOut) { go('float'); vel.set(0, 1.6, 0); act.squashV += 4; sound.idle(); break; }
+      offset.multiplyScalar(Math.exp(-12 * dt));
+      seatPoint(goal).add(offset);
+      vel.lerp(tmp.copy(goal).sub(pos).divideScalar(dt), ease(10, dt));
+      pos.copy(goal);
+      lean = clamp(vel.x * .07, -.35, .35);
+      break;
+    }
+    case 'held': {
+      // He hangs from his antenna: a weight on a rod, in small steps so it stays stable.
+      offset.multiplyScalar(Math.exp(-14 * dt));
+      const from = tmp.copy(grip).clone();
+      gripPoint(grip).add(offset);
+      const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
+      for (let i = 1; i <= n; i++) {
+        const g = from.clone().lerp(grip, i / n), before = pos.clone();
+        vel.y -= 55 * h;
+        vel.multiplyScalar(Math.exp(-2.2 * h));
+        pos.addScaledVector(vel, h);
+        pos.sub(g).setLength(TIP).add(g);
+        vel.copy(pos).sub(before).divideScalar(h).clampLength(0, 14);
+      }
+      break;
+    }
+    case 'fall': {
+      vel.y -= 24 * dt;
+      pos.addScaledVector(vel, dt);
+      act.tilt += act.tiltV * dt;
+      const d = -pos.z, floor = -(H / 2 - 104) * d / focal + BODY + .07, wall = Math.max(.1, (W / 2) * d / focal - BODY - .1);
+      if (Math.abs(pos.x) > wall) { pos.x = Math.sign(pos.x) * wall; if (vel.x * pos.x > 0) { sound.bounce(clamp(Math.abs(vel.x) / 9, .1, 1)); vel.x *= -.55; act.tiltV *= -.6; } }
+      if (pos.y < floor) {
+        pos.y = floor;
+        const hit = -vel.y;
+        if (hit > .9) {
+          sound.bounce(clamp(hit / 11, .1, 1));
+          act.squashV -= Math.min(hit * .9, 8);
+          vel.y = hit * .46; vel.x *= .7; act.tiltV *= .3;
+        } else { vel.set(0, 0, 0); act.tilt = Math.atan2(Math.sin(act.tilt), Math.cos(act.tilt)); go('dizzy'); sound.dizzy(); }
+      }
+      break;
+    }
+    case 'dizzy': {
+      act.tilt = lerp(act.tilt, Math.sin(act.t * 7) * .16 * Math.max(0, 1 - act.t), ease(9, dt));
+      if (act.t > 1.25) { go('float'); vel.y = 1.2; sound.hello(); }
+      break;
+    }
+  }
+
+  // Which way up he is.
+  if (act.state === 'held') {
+    tmp.copy(grip).sub(pos).normalize();
+    bolt.swing.quaternion.setFromUnitVectors(UP, tmp);
+  } else {
+    if (act.state !== 'fall' && act.state !== 'dizzy') {
+      if (act.t < dt * 1.5) act.tilt = Math.atan2(-tmp.copy(UP).applyQuaternion(bolt.swing.quaternion).x, tmp.y);
+      act.tilt = lerp(act.tilt, lean, ease(9, dt));
+    }
+    bolt.swing.quaternion.setFromAxisAngle(tmp.set(0, 0, 1), act.tilt);
+  }
+  bolt.root.position.copy(pos);
+}
+
+/* ───────── Face, limbs and other small movements ───────── */
+function animate(dt) {
+  const s = act.state, held = s === 'held', falling = s === 'fall', dizzy = s === 'dizzy';
+  act.spin = Math.min(1, act.spin + dt / 1.05);
+  const spinning = act.spin < 1;
+  const giggling = spinning || look.perk > .35;
+  look.perk = Math.max(0, look.perk - dt * .8);
+
+  // Squash, stretch and antenna are springs, kicked by whatever happens.
+  act.squashV += (-260 * act.squash - 15 * act.squashV) * dt; act.squash = clamp(act.squash + act.squashV * dt, -.32, .32);
+  act.antV += (-190 * act.ant - 6 * act.antV - clamp(vel.x, -6, 6) * (held ? 0 : 14)) * dt; act.ant = clamp(act.ant + act.antV * dt, -.8, .8);
+  if (held) act.ant *= Math.exp(-20 * dt);
+  bolt.antenna.rotation.z = act.ant;
+  const jiggle = spinning ? Math.sin(clockT * 42) * .025 * (1 - act.spin) : 0;
+  const y = 1 + act.squash + jiggle;
+  bolt.body.scale.set(1 - (y - 1) * .55, y, 1 - (y - 1) * .55);
+
+  // Look at the hand, or around the room.
+  let lx = look.glanceX, ly = look.glanceY;
+  const watch = touch.down ? touch : hand.here && s !== 'sit' ? (hand.gesture === 'palm' ? hand.palm : hand.tip) : null;
+  if (watch && !held) { const p = toScreen(pos); lx = clamp((watch.x - p.x) / 170, -1, 1); ly = clamp((p.y - watch.y) / 170, -1, 1); }
+  else if (s === 'sit') { lx *= .5; ly = .25; }
+  look.x = lerp(look.x, lx, ease(8, dt)); look.y = lerp(look.y, ly, ease(8, dt));
+  const turn = 1 - (1 - act.spin) ** 3;
+  // Correct for perspective, so he faces you wherever he is on the screen.
+  bolt.body.rotation.y = look.x * .5 + Math.atan2(-pos.x, -pos.z) * .8 + act.spinDir * (turn - 1) * Math.PI * 4;
+  bolt.body.rotation.x = -look.y * .28 + (held ? Math.sin(clockT * 9) * .06 : 0) + Math.atan2(pos.y, -pos.z) * .6;
+
+  look.nextBlink -= dt;
+  if (look.nextBlink < 0) { look.blink = 1; look.nextBlink = Math.random() < .2 ? .25 : rand(1.8, 5); }
+  look.blink = Math.max(0, look.blink - dt * 6.5);
+  look.nextIdle -= dt;
+  if (look.nextIdle < 0) {
+    look.nextIdle = rand(3, 7);
+    look.glanceX = Math.random() < .35 ? 0 : rand(-1, 1); look.glanceY = rand(-.4, .6);
+    if (playing && (s === 'float' || s === 'sit')) { if (Math.random() < .55) { sound.idle(); act.antV += rand(-9, 9); } if (Math.random() < .25) look.wave = 1; }
+  }
+  look.wave = Math.max(0, (look.wave || 0) - dt * .7);
+
+  const surprised = held || falling, shut = Math.sin(look.blink * Math.PI);
+  for (const e of bolt.eyes) {
+    bolt.onFace(e.g, e.side * .098 + look.x * .026, .03 + look.y * .024);
+    e.open.visible = !giggling && !dizzy; e.happy.visible = giggling && !dizzy; e.dizzy.visible = dizzy;
+    e.open.scale.set(surprised ? 1.2 : 1, (surprised ? 1.18 : 1) * (1 - .9 * shut), .25);
+    e.dizzy.rotation.z = clockT * 11 * e.side;
+    e.halo.material.opacity = .5 * (1 - .7 * shut);
+  }
+  bolt.onFace(bolt.smile, look.x * .02, -.052 + look.y * .016); bolt.onFace(bolt.oh, look.x * .02, -.07 + look.y * .016);
+  bolt.smile.rotateZ(Math.PI * 1.1); // the arc is .8 of a half turn; this centres it as a smile
+  bolt.smile.scale.setScalar(giggling ? 1.35 : 1);
+  bolt.smile.visible = !surprised && !dizzy; bolt.oh.visible = surprised || dizzy;
+
+  act.sit = lerp(act.sit, s === 'sit' ? 1 : 0, ease(14, dt));
+  for (const { side, f } of bolt.feet) {
+    const kick = held || falling ? Math.sin(clockT * 17 + side * 1.6) * .45 : s === 'sit' ? Math.sin(clockT * 3.2 + side * 1.57) * .14 : 0;
+    f.position.set(side * lerp(.135, .16, act.sit), lerp(-.375, -.245, act.sit), lerp(.03, .345, act.sit) + kick * .1);
+    f.rotation.x = lerp(.15, -1.25, act.sit) + kick;
+  }
+  for (const { side, p } of bolt.arms) {
+    let a = .35 + Math.sin(clockT * 2.1 + side) * .07;
+    if (held || falling) a = 1.7 + Math.sin(clockT * 19 + side) * .6;
+    else if (giggling) a = 2.3 + Math.sin(clockT * 24) * .25;
+    else if (look.wave > 0 && side === 1) a = 2.5 + Math.sin(clockT * 13) * .4;
+    else if (s === 'sit') a = .2;
+    p.rotation.z = lerp(p.rotation.z, side * a, ease(16, dt));
+  }
+  const jet = playing && (s === 'float' || s === 'fly') ? .32 + .08 * Math.sin(clockT * 13) : 0;
+  bolt.jet.material.opacity = lerp(bolt.jet.material.opacity, jet, ease(9, dt)); bolt.jet.visible = bolt.jet.material.opacity > .01;
+  bolt.bulbGlow.material.opacity = .45 + .2 * Math.sin(clockT * 2.6);
+  bolt.stars.visible = dizzy; bolt.stars.rotation.y = clockT * 5;
+
+  // A soft shadow is what makes him look like he's really on your hand.
+  const sh = bolt.shadow;
+  let dark = 0;
+  if (s === 'sit') { sh.position.set(pos.x, pos.y - .36, pos.z); sh.scale.set(.95, .34, 1); dark = act.sit * .85; }
+  else if (falling || dizzy) {
+    const floor = -(H / 2 - 104) * -pos.z / focal, high = pos.y - floor - BODY;
+    sh.position.set(pos.x, floor, pos.z); sh.scale.set(.95, .22, 1); dark = clamp(1 - high / 2.5, 0, 1) * .8;
+  } else if (!playing) { sh.position.set(goal.x, goal.y - .66, pos.z); sh.scale.set(.62, .1, 1); dark = .55; }
+  sh.material.opacity = clamp(dark, 0, 1); sh.visible = dark > .01;
+}
+
+/* ───────── Touch and mouse work too ───────── */
+canvas.addEventListener('pointerdown', (e) => {
+  if (!playing || touch.down) return;
+  const p = toScreen(pos);
+  Object.assign(touch, { down: true, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: performance.now() });
+  touch.onBolt = Math.hypot(e.clientX - p.x, e.clientY - (p.y - p.r * .3)) < Math.max(p.r * 1.5, 44) && act.state !== 'held';
+  touch.held = false; act.touchDepth = -pos.z;
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* fine without */ }
+});
+canvas.addEventListener('pointermove', (e) => { if (touch.down && e.pointerId === touch.id) { touch.x = e.clientX; touch.y = e.clientY; } });
+const lift = (e) => {
+  if (!touch.down || e.pointerId !== touch.id) return;
+  if (touch.held) { if (act.state === 'held') drop(); }
+  else if (touch.onBolt && e.type === 'pointerup') poke(touch.x);
+  touch.down = touch.onBolt = touch.held = false;
+};
+canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+function touchInput(now) {
+  if (touch.down && touch.onBolt && !touch.held && (Math.hypot(touch.x - touch.x0, touch.y - touch.y0) > 12 || now - touch.at > 260)) { touch.held = true; grab(); }
+}
+
+/* ───────── Camera ───────── */
+let stream = null, facing = 'environment', epoch = 0, camBusy = false;
+async function openCamera(want, exact) {
+  stream?.getTracks().forEach((t) => t.stop()); // Android won't open a second camera while the first is on
+  stream = null;
+  epoch++; // ignore hands still being read from the old picture
+  hand.here = false; hand.gesture = 'none'; hand.last = 0;
+  stream = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { facingMode: exact ? { exact: want } : { ideal: want }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+  });
+  const track = stream.getVideoTracks()[0];
+  // Anything that isn't known to be a back camera faces you, so show it like a mirror.
+  mirrored = track.getSettings().facingMode !== 'environment';
+  facing = mirrored ? 'user' : 'environment';
+  video.classList.toggle('mirror', mirrored);
+  video.srcObject = stream;
+  await video.play();
+  video.classList.add('on');
+  layout();
+}
+function cameraProblem(e) {
+  if (!isSecureContext) return 'The camera only works on a secure (https) address.';
+  if (!navigator.mediaDevices?.getUserMedia) return "This browser can't open the camera. Try Chrome or Safari.";
+  if (e?.name === 'NotAllowedError') return 'The camera is blocked. Allow it in your browser’s site settings, then try again.';
+  if (e?.name === 'NotReadableError') return 'Another app is using the camera. Close it, then try again.';
+  if (e?.name === 'NotFoundError') return 'No camera found on this device.';
+  return "The camera didn't start. Try again.";
+}
+let toastTimer = 0;
+function toast(text) { $('status').textContent = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastTimer = 0; }, 3200); }
+
+async function flip() {
+  if (camBusy) return;
+  camBusy = true; $('flip').setAttribute('aria-busy', 'true');
+  const had = stream, before = facing;
+  try { await openCamera(before === 'user' ? 'environment' : 'user', true); }
+  catch (e) {
+    const none = e.name === 'OverconstrainedError' || e.name === 'NotFoundError';
+    toast(none ? 'This device has only one camera.' : cameraProblem(e));
+    if (had) try { await openCamera(before, false); } catch (again) { toast(cameraProblem(again)); }
+  }
+  camBusy = false; $('flip').removeAttribute('aria-busy');
+}
+
+/* ───────── Tracker: one picture at a time, never queued ───────── */
+const tracker = { ready: false, failed: false, busy: false, sentAt: 0, frame: -1, ms: 0, minGap: 30, results: 0, errors: 0, mode: '' };
+{
+  const src = $('tracker-src').textContent, init = { lib: MP_LIB, model: MP_MODEL, cpu: location.hash.includes('cpu') };
+  const inPage = async (why) => {
+    if (tracker.ready || tracker.direct || tracker.trying) return;
+    tracker.trying = true;
+    console.warn('Hand tracking worker unavailable, using the page instead:', why);
+    try {
+      document.head.append(Object.assign(document.createElement('script'), { textContent: src }));
+      tracker.direct = await window.createTracker(init);
+      tracker.mode = 'page ' + tracker.direct.delegate; tracker.ready = true;
+    } catch (e) { console.error('Hand tracking failed:', e); tracker.failed = true; }
+  };
+  try {
+    const worker = tracker.worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    worker.onerror = (e) => inPage(e.message);
+    worker.onmessage = ({ data }) => {
+      if (data.ready) { tracker.ready = true; tracker.mode = 'worker ' + data.ready; return; }
+      if (data.failed) { worker.terminate(); inPage(data.failed); return; }
+      tracker.busy = false;
+      result(data);
+    };
+    worker.postMessage({ init });
+  } catch (e) { inPage(e); }
+}
+function result({ hand: h, light, epoch: from, error, ms }) {
+  if (error) { if (++tracker.errors === 5) { tracker.failed = true; tracker.ready = false; console.error('Hand tracking stopped:', error); } return; }
+  tracker.errors = 0; tracker.results++;
+  tracker.ms = tracker.ms ? lerp(tracker.ms, ms, .1) : ms;
+  if (light) room.target = light;
+  if (from === epoch) onHand(h, performance.now());
+}
+async function track(now) {
+  if (!tracker.ready || tracker.busy || !stream || video.readyState < 2 || document.hidden) return;
+  // Relax when nobody is there: saves battery and heat.
+  if (now - tracker.sentAt < (now - hand.seen < 2500 ? tracker.minGap : 80) || video.currentTime === tracker.frame) return;
+  tracker.busy = true; tracker.sentAt = now; tracker.frame = video.currentTime;
+  const from = epoch;
+  if (tracker.direct) {
+    const t = performance.now(); let h = null, error;
+    try { h = tracker.direct.detect(video, now); } catch (e) { error = String(e); }
+    tracker.busy = false;
+    return result({ hand: h, epoch: from, error, ms: performance.now() - t });
+  }
+  try {
+    // The model looks at 224 pixels, so a small copy is as good and much quicker to hand over.
+    const k = 384 / Math.max(video.videoWidth, video.videoHeight);
+    const size = { resizeWidth: Math.round(video.videoWidth * k), resizeHeight: Math.round(video.videoHeight * k), resizeQuality: 'low' };
+    const image = await createImageBitmap(video, size).catch(() => createImageBitmap(video));
+    tracker.worker.postMessage({ image, now, epoch: from }, [image]);
+  } catch { tracker.busy = false; } // the picture went away, for example while switching cameras
+}
+
+/* ───────── Buttons and messages ───────── */
+let awake = null;
+const stayAwake = async () => { try { awake = await navigator.wakeLock?.request('screen'); } catch { /* optional */ } };
+function begin() {
+  playing = true;
+  $('start').hidden = true; $('play').hidden = false;
+  document.body.style.background = '#23272a';
+  sound.hello(); look.perk = 1;
+  stayAwake();
+}
+$('go').onclick = async () => {
+  sound.unlock();
+  $('go').disabled = true;
+  try {
+    if (!isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error('unavailable');
+    await openCamera(facing, false);
+    begin();
+  } catch (e) {
+    $('problem').textContent = cameraProblem(e);
+    $('problem').hidden = $('nocam').hidden = false; $('pitch').hidden = true;
+    $('go').textContent = 'Try again';
+  }
+  $('go').disabled = false;
+};
+$('nocam').onclick = () => { sound.unlock(); begin(); };
+$('flip').onclick = flip;
+$('mute').onclick = () => {
+  const on = sound.toggle();
+  $('mute').setAttribute('aria-pressed', on);
+  $('waves').toggleAttribute('hidden', !on); $('nowaves').toggleAttribute('hidden', on);
+};
+document.addEventListener('visibilitychange', async () => {
+  sound.sleep(document.hidden);
+  if (document.hidden || !playing) return;
+  stayAwake();
+  // Phones may take the camera away while the page is in the background.
+  if (stream?.getVideoTracks()[0].readyState === 'ended' && !camBusy) await openCamera(facing, false).catch((e) => toast(cameraProblem(e)));
+  else if (stream) video.play().catch(() => {});
+});
+
+const lit = { palm: null, pinch: null, poke: null };
+for (const k in lit) lit[k] = document.querySelector(`[data-move=${k}]`);
+function messages(now) {
+  const g = { palm: 'palm', pinch: 'pinch', point: 'poke' }[hand.gesture];
+  for (const k in lit) if (lit[k].on !== (k === g)) lit[k].classList.toggle('now', lit[k].on = k === g);
+  if (toastTimer) return;
+  let text = '';
+  if (!stream) text = 'Tap him, or drag him about';
+  else if (tracker.failed) text = "Hand tracking didn't load. You can still tap and drag him.";
+  else if (!tracker.ready) text = 'Learning to see hands…';
+  else if (now - Math.max(hand.seen, 0) > 4000) text = 'Show him your hand';
+  if ($('status').textContent !== text) $('status').textContent = text;
+}
+
+/* ───────── Frame loop, which gives up sharpness before it gives up speed ───────── */
+const pace = { last: 0, sum: 0, n: 0, fps: 0, hands: 0 };
+function keepPace(ms) {
+  if (ms > 400) return; // the page was asleep
+  pace.sum += ms; pace.n++;
+  if (pace.sum < 1500) return;
+  pace.fps = pace.n / pace.sum * 1000;
+  pace.hands = tracker.results / pace.sum * 1000; tracker.results = 0;
+  pace.sum = pace.n = 0;
+  if (!playing) return;
+  if (pace.fps < 45 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - .35); layout(); }
+  else if (pace.fps < 36 && tracker.minGap < 90) tracker.minGap += 20; // give the GPU a rest between hands
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const ms = now - (pace.last || now - 16); pace.last = now;
+  const dt = clamp(ms / 1000, .001, .05);
+  keepPace(ms);
+  clockT += dt;
+  track(now);
+  glideHand(now, dt);
+  if (playing) { touchInput(now); handInput(now); messages(now); }
+  move(dt); animate(dt); lightRoom(dt);
+  renderer.render(scene, camera);
+  if (DEBUG) debug();
+}
+
+/* Open the page with #debug to see frame rates and what the tracker sees (#debug-cpu skips the GPU). */
+function debug() {
+  const g = $('debug').getContext('2d'), h = hand;
+  $('debug').hidden = false;
+  g.clearRect(0, 0, W, H);
+  g.font = '13px monospace'; g.fillStyle = '#000b'; g.fillRect(8, 90, 214, 74); g.fillStyle = LED;
+  [`draw ${pace.fps.toFixed(0)} fps  x${pixelRatio.toFixed(2)}`, `hands ${pace.hands.toFixed(0)}/s ${tracker.ms.toFixed(0)}ms`, tracker.mode || 'loading', `${h.gesture} > ${act.state} ${h.depth.toFixed(1)}`].forEach((t, i) => g.fillText(t, 16, 108 + i * 16));
+  if (!h.here) return;
+  if (h.raw) {
+    const vw = video.videoWidth || W, vh = video.videoHeight || H, s = Math.max(W / vw, H / vh);
+    for (let i = 0; i < 21; i++) { const x = (h.raw[i * 3] - .5) * vw * s; g.fillRect(W / 2 + (mirrored ? -x : x) - 2, H / 2 + (h.raw[i * 3 + 1] - .5) * vh * s - 2, 4, 4); }
+  }
+  g.strokeStyle = '#ff5';
+  for (const p of [h.palm, h.pinch, h.tip]) { g.beginPath(); g.arc(p.x, p.y, 8, 0, 7); g.stroke(); }
+}
+if (DEBUG) window.bolt = { hand, act, pos, pace, tracker, onHand, toScreen, readGesture, size: () => [W, H] };
+
+layout();
+homePoint(goal); pos.copy(goal);
+$('go').disabled = false;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

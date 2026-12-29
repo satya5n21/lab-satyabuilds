@@ -84,6 +84,15 @@
         "dev:wings-of-titan"
       ],
       "port": 5197
+    },
+    {
+      "name": "pocket-bolt",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:pocket-bolt"
+      ],
+      "port": 5198
     }
   ]
 }

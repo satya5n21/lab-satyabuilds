@@ -1,0 +1,18 @@
+{
+  "id": "pocket-bolt",
+  "number": 18,
+  "order": 6,
+  "title": "Pocket Bolt",
+  "category": "Augmented reality",
+  "description": "A tiny robot for your phone's camera. Hold out your palm and he lands on it, pinch to pick him up, poke him and he giggles.",
+  "tag": "Hand-tracked AR",
+  "cta": "Meet him",
+  "accent": "#ffc02e",
+  "status": "live",
+  "date": "2026-12-29",
+  "route": "/pocket-bolt/",
+  "output": "site",
+  "media": ["webgl", "audio"],
+  "input": ["touch", "pointer"],
+  "capture": { "waitMs": 5000 }
+}
